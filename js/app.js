@@ -83,6 +83,9 @@ function pararConsulta() {
   estado.pararVeiculos?.();
   estado.pararVeiculos = null;
   estado.veiculos = [];
+  $('#lista').replaceChildren();
+  $('#filtros').replaceChildren();
+  $('#resumo').textContent = '';
   $('#dialogo-veiculo').open && $('#dialogo-veiculo').close();
   ganchos.aoSairAprovado.forEach(f => f());
 }

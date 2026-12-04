@@ -79,7 +79,66 @@ export async function tarefa3({ browser, sdk, srv }) {
   return { adm, m };
 }
 
-const passos = { tarefa3 };
+export async function tarefa4({ browser, sdk, srv, adm, m }) {
+  const linhaUsuario = (p, email) => p.locator('.linha-usuario', { hasText: email });
+  await adm.p.getByRole('button', { name: /Administração/ }).click();
+  const codigoAtual = adm.p.locator('#codigo-atual');
+  await codigoAtual.filter({ hasText: 'SEGREDO1' }).waitFor();
+
+  // pedido novo aparece e é aprovado
+  const cabo = await novoUsuario(browser, sdk, srv, 'cabo', 'Cabo Souza');
+  await cabo.p.locator('#campo-codigo').fill('SEGREDO1');
+  await cabo.p.getByRole('button', { name: 'Enviar código' }).click();
+  await tela(cabo.p, 'aguardando').waitFor();
+  await adm.p.locator('#contador-pendentes', { hasText: '1' }).waitFor();
+  await linhaUsuario(adm.p, 'cabo@x.com').getByRole('button', { name: 'Aprovar' }).click();
+  await tela(cabo.p, 'consulta').waitFor();
+
+  // bloquear um membro com a página aberta
+  await linhaUsuario(adm.p, 'soldado@x.com').getByRole('button', { name: 'Bloquear' }).click();
+  await tela(m.p, 'negado').waitFor();
+  assert.equal(await cartoes(m.p).count(), 0);
+  await linhaUsuario(adm.p, 'soldado@x.com').getByRole('button', { name: 'Reativar' }).click();
+  await tela(m.p, 'consulta').waitFor();
+
+  // admin não aparece com botões para si mesmo
+  assert.equal(await linhaUsuario(adm.p, 'admin@x.com').getByRole('button').count(), 0);
+
+  // troca de código invalida o antigo
+  adm.p.once('dialog', d => d.accept());
+  await adm.p.getByRole('button', { name: 'Gerar novo código' }).click();
+  await adm.p.waitForFunction(() => {
+    const t = document.querySelector('#codigo-atual')?.textContent.trim();
+    return t && t !== 'SEGREDO1' && t.length === 8;
+  });
+  const novo = (await codigoAtual.innerText()).trim();
+  const rec = await novoUsuario(browser, sdk, srv, 'recruta', 'Recruta Lima');
+  await rec.p.locator('#campo-codigo').fill('SEGREDO1');
+  await rec.p.getByRole('button', { name: 'Enviar código' }).click();
+  await rec.p.getByText('Código inválido').waitFor();
+  await rec.p.locator('#campo-codigo').fill(novo.toLowerCase());
+  await rec.p.getByRole('button', { name: 'Enviar código' }).click();
+  await tela(rec.p, 'aguardando').waitFor();
+
+  // recusar e depois remover permite nova tentativa
+  await linhaUsuario(adm.p, 'recruta@x.com').getByRole('button', { name: 'Recusar' }).click();
+  await tela(rec.p, 'negado').waitFor();
+  adm.p.once('dialog', d => d.accept());
+  await linhaUsuario(adm.p, 'recruta@x.com').getByRole('button', { name: 'Remover' }).click();
+  await tela(rec.p, 'codigo').waitFor();
+
+  await adm.p.screenshot({ path: 'test/saida/admin.png', fullPage: true });
+
+  // excluir veículo (somente admin)
+  await adm.p.getByRole('button', { name: 'Veículos' }).click();
+  await adm.p.locator('.cartao-veiculo', { hasText: 'ABC-1D23' }).click();
+  adm.p.once('dialog', d => d.accept());
+  await adm.p.getByRole('button', { name: 'Excluir' }).click();
+  await cabo.p.locator('.cartao-veiculo', { hasText: 'ABC-1D23' }).waitFor({ state: 'detached' });
+  assert.equal(await cartoes(adm.p).count(), 1);
+}
+
+const passos = { tarefa3, tarefa4 };
 const browser = await chromium.launch();
 const srv = await iniciarServidor();
 const sdk = await pacoteSdk();

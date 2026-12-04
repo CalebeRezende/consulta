@@ -61,3 +61,25 @@ export function atualizarVeiculo(placa, dados, user) {
 export function excluirVeiculo(placa) {
   return deleteDoc(doc(db, 'veiculos', placa));
 }
+
+// ---------- Administração (as regras só permitem ao admin) ----------
+export function observarUsuarios(cb, erro) {
+  return onSnapshot(collection(db, 'usuarios'), s => cb(s.docs.map(d => ({ uid: d.id, ...d.data() }))), erro);
+}
+
+export function definirStatus(uid, status, admin) {
+  const extra = status === 'aprovado' ? { aprovadoPor: admin.uid, aprovadoEm: serverTimestamp() } : {};
+  return updateDoc(doc(db, 'usuarios', uid), { status, ...extra });
+}
+
+export function removerUsuario(uid) {
+  return deleteDoc(doc(db, 'usuarios', uid));
+}
+
+export function observarCodigo(cb, erro) {
+  return onSnapshot(doc(db, 'config', 'acesso'), s => cb(s.exists() ? s.data().codigo : ''), erro);
+}
+
+export function trocarCodigo(novo) {
+  return setDoc(doc(db, 'config', 'acesso'), { codigo: novo });
+}
