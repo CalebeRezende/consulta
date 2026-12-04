@@ -32,7 +32,8 @@ service cloud.firestore {
         && request.resource.data.codigoInformado == codigoAtual()
         && request.resource.data.email == request.auth.token.email
         && textoAte(request.resource.data.nome, 100)
-        && textoAte(request.resource.data.foto, 500)
+        && (request.resource.data.foto == ''
+            || request.resource.data.foto.matches('^https://[a-z0-9-]+[.]googleusercontent[.]com/[^ ]{1,480}$'))
         && request.resource.data.criadoEm == request.time;
 
       // Só o admin muda status/papel, e não de si mesmo (evita ficar sem admin).
@@ -57,7 +58,7 @@ service cloud.firestore {
           && situacaoValida(d.situacao)
           && textoAte(d.artigo, 60)
           && textoAte(d.observacoes, 500)
-          && textoAte(d.atualizadoPorNome, 100)
+          && d.atualizadoPorNome == meuUsuario().nome
           && d.atualizadoPor == request.auth.uid
           && d.atualizadoEm == request.time;
       }
@@ -67,7 +68,7 @@ service cloud.firestore {
         && camposValidos(request.resource.data)
         && request.resource.data.criadoPor == request.auth.uid
         && request.resource.data.criadoEm == request.time
-        && textoAte(request.resource.data.criadoPorNome, 100);
+        && request.resource.data.criadoPorNome == meuUsuario().nome;
       allow update: if aprovado()
         && camposValidos(request.resource.data)
         && request.resource.data.criadoPor == resource.data.criadoPor

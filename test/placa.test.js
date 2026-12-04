@@ -32,3 +32,17 @@ test('gera código', () => {
   for (const ch of c) assert.ok(ALFABETO_CODIGO.includes(ch));
   assert.equal(gerarCodigo(5).length, 5);
 });
+
+import { mensagemErroLogin } from '../js/mensagens.js';
+test('mensagens de erro de login', () => {
+  const ig = 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Instagram 300.0';
+  const chrome = 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36';
+  assert.equal(mensagemErroLogin('auth/popup-closed-by-user', chrome), '');
+  assert.equal(mensagemErroLogin('auth/cancelled-popup-request', chrome), '');
+  assert.match(mensagemErroLogin('auth/popup-blocked', chrome), /bloqueou a janela/);
+  assert.match(mensagemErroLogin('auth/network-request-failed', chrome), /conexão/);
+  for (const ua of [ig, 'Mozilla/5.0 (iPhone) Mobile/15E148 Telegram-iOS', 'Mozilla/5.0 (Linux; Android 14; wv) Chrome/120 Mobile WhatsApp', 'Mozilla/5.0 (iPhone) FBAN/FBIOS']) {
+    assert.match(mensagemErroLogin('auth/internal-error', ua), /Chrome ou Safari/);
+  }
+  assert.match(mensagemErroLogin('auth/internal-error', chrome), /Não foi possível entrar/);
+});

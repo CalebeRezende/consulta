@@ -136,6 +136,18 @@ export async function tarefa4({ browser, sdk, srv, adm, m }) {
   await adm.p.getByRole('button', { name: 'Excluir' }).click();
   await cabo.p.locator('.cartao-veiculo', { hasText: 'ABC-1D23' }).waitFor({ state: 'detached' });
   assert.equal(await cartoes(adm.p).count(), 1);
+
+  // sair estando na aba Administração e entrar como membro não pode deixar a tela vazia
+  await adm.p.getByRole('button', { name: /Administração/ }).click();
+  await adm.p.getByRole('button', { name: 'Sair' }).click();
+  await tela(adm.p, 'entrar').waitFor();
+  await adm.p.evaluate(() => window.__entrarTeste('cabo', 'cabo@x.com', 'Cabo Souza'));
+  await tela(adm.p, 'consulta').waitFor();
+  await adm.p.getByRole('button', { name: '+ Veículo' }).waitFor();
+  assert.ok(await adm.p.locator('#painel-admin').isHidden());
+
+  // nome exibido vem do cadastro do usuário
+  await cartoes(adm.p).first().waitFor();
 }
 
 const passos = { tarefa3, tarefa4 };

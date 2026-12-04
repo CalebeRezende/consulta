@@ -25,10 +25,12 @@ beforeEach(async () => {
 });
 
 const db = (uid, email = `${uid}@x.com`) => env.authenticatedContext(uid, { email, name: uid }).firestore();
+const NOMES = { admin: 'Admin', membro: 'Membro' };
 function veiculo(placa, uid, extra = {}) {
+  const nome = NOMES[uid] ?? uid;
   return { placa, modelo: 'Fiat Uno', cor: 'Prata', situacao: 'procurado', artigo: '', observacoes: '',
-    criadoPor: uid, criadoPorNome: uid, criadoEm: serverTimestamp(),
-    atualizadoPor: uid, atualizadoPorNome: uid, atualizadoEm: serverTimestamp(), ...extra };
+    criadoPor: uid, criadoPorNome: nome, criadoEm: serverTimestamp(),
+    atualizadoPor: uid, atualizadoPorNome: nome, atualizadoEm: serverTimestamp(), ...extra };
 }
 function pedido(uid, codigo, extra = {}) {
   return { nome: uid, email: `${uid}@x.com`, foto: '', papel: 'membro', status: 'pendente',
@@ -69,7 +71,7 @@ test('membro lê, cria e edita veículo válido', async () => {
   const d = db('membro');
   await assertSucceeds(getDocs(collection(d, 'veiculos')));
   await assertSucceeds(setDoc(doc(d, 'veiculos/ABC1D23'), veiculo('ABC1D23', 'membro')));
-  await assertSucceeds(updateDoc(doc(d, 'veiculos/XYZ9876'), { situacao: 'abordado', atualizadoPor: 'membro', atualizadoPorNome: 'membro', atualizadoEm: serverTimestamp() }));
+  await assertSucceeds(updateDoc(doc(d, 'veiculos/XYZ9876'), { situacao: 'abordado', atualizadoPor: 'membro', atualizadoPorNome: 'Membro', atualizadoEm: serverTimestamp() }));
 });
 test('veículo inválido é negado', async () => {
   const d = db('membro');
@@ -101,4 +103,15 @@ test('admin exclui veículo, gerencia código e usuários', async () => {
 });
 test('admin não rebaixa a si mesmo', async () => {
   await assertFails(updateDoc(doc(db('admin'), 'usuarios/admin'), { status: 'bloqueado' }));
+});
+
+test('nome de autor/editor precisa ser o do cadastro', async () => {
+  const d = db('membro');
+  await assertFails(setDoc(doc(d, 'veiculos/ABC1D23'), veiculo('ABC1D23', 'membro', { criadoPorNome: 'Sgt. Fulano' })));
+  await assertFails(setDoc(doc(d, 'veiculos/ABC1D23'), veiculo('ABC1D23', 'membro', { atualizadoPorNome: 'Sgt. Fulano' })));
+  await assertFails(updateDoc(doc(d, 'veiculos/XYZ9876'), { situacao: 'abordado', atualizadoPor: 'membro', atualizadoPorNome: 'Admin', atualizadoEm: serverTimestamp() }));
+});
+test('foto do pedido só do Google ou vazia', async () => {
+  await assertFails(setDoc(doc(db('u1'), 'usuarios/u1'), pedido('u1', 'SEGREDO1', { foto: 'https://rastreador.exemplo/p.png' })));
+  await assertSucceeds(setDoc(doc(db('u2'), 'usuarios/u2'), pedido('u2', 'SEGREDO1', { foto: 'https://lh3.googleusercontent.com/a/abc=s96-c' })));
 });

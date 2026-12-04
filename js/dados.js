@@ -7,6 +7,8 @@ import { normalizarPlaca } from './placa.js';
 
 const nomeDe = user => user.displayName || user.email || 'Sem nome';
 
+// `autor` = { uid, nome } com o nome do cadastro em usuarios/{uid} (as regras exigem que coincidam).
+
 export function observarMeuUsuario(uid, cb, erro) {
   return onSnapshot(doc(db, 'usuarios', uid), s => cb(s.exists() ? s.data() : null), erro);
 }
@@ -15,7 +17,7 @@ export async function solicitarAcesso(user, codigo) {
   await setDoc(doc(db, 'usuarios', user.uid), {
     nome: nomeDe(user).slice(0, 100),
     email: user.email,
-    foto: (user.photoURL || '').slice(0, 500),
+    foto: /^https:\/\/[a-z0-9-]+\.googleusercontent\.com\/\S{1,480}$/.test(user.photoURL || '') ? user.photoURL : '',
     papel: 'membro',
     status: 'pendente',
     codigoInformado: String(codigo).trim().toUpperCase(),
@@ -37,25 +39,25 @@ function camposEditaveis(d) {
   };
 }
 
-function carimboEdicao(user) {
-  return { atualizadoPor: user.uid, atualizadoPorNome: nomeDe(user).slice(0, 100), atualizadoEm: serverTimestamp() };
+function carimboEdicao(autor) {
+  return { atualizadoPor: autor.uid, atualizadoPorNome: autor.nome, atualizadoEm: serverTimestamp() };
 }
 
-export async function criarVeiculo(dados, user) {
+export async function criarVeiculo(dados, autor) {
   const placa = normalizarPlaca(dados.placa);
   const ref = doc(db, 'veiculos', placa);
   await runTransaction(db, async t => {
     if ((await t.get(ref)).exists()) throw new Error('ja-existe');
     t.set(ref, {
       placa, ...camposEditaveis(dados),
-      criadoPor: user.uid, criadoPorNome: nomeDe(user).slice(0, 100), criadoEm: serverTimestamp(),
-      ...carimboEdicao(user),
+      criadoPor: autor.uid, criadoPorNome: autor.nome, criadoEm: serverTimestamp(),
+      ...carimboEdicao(autor),
     });
   });
 }
 
-export function atualizarVeiculo(placa, dados, user) {
-  return updateDoc(doc(db, 'veiculos', placa), { ...camposEditaveis(dados), ...carimboEdicao(user) });
+export function atualizarVeiculo(placa, dados, autor) {
+  return updateDoc(doc(db, 'veiculos', placa), { ...camposEditaveis(dados), ...carimboEdicao(autor) });
 }
 
 export function excluirVeiculo(placa) {

@@ -5,6 +5,7 @@ import {
 } from './dados.js';
 import { normalizarPlaca, placaValida, formatarPlaca } from './placa.js';
 import { SITUACOES, situacaoPorValor, MODELOS } from './constantes.js';
+import { mensagemErroLogin } from './mensagens.js';
 
 const $ = sel => document.querySelector(sel);
 const CORES = ['Branco', 'Preto', 'Prata', 'Cinza', 'Vermelho', 'Azul', 'Verde', 'Amarelo', 'Bege', 'Marrom', 'Vinho', 'Laranja', 'Dourado'];
@@ -66,9 +67,16 @@ function aplicarPerfil(perfil) {
   if (perfil.status === 'aprovado') iniciarConsulta();
 }
 
+function mostrarAba(nome) {
+  for (const a of document.querySelectorAll('.aba')) a.classList.toggle('ativa', a.dataset.aba === nome);
+  $('#painel-veiculos').hidden = nome !== 'veiculos';
+  $('#painel-admin').hidden = nome !== 'admin';
+}
+
 function iniciarConsulta() {
   mostrarTela('consulta');
   $('#abas').hidden = !ehAdmin();
+  if (!ehAdmin()) mostrarAba('veiculos');
   if (!estado.pararVeiculos) {
     estado.pararVeiculos = observarVeiculos(v => {
       estado.veiculos = v;
@@ -86,6 +94,7 @@ function pararConsulta() {
   $('#lista').replaceChildren();
   $('#filtros').replaceChildren();
   $('#resumo').textContent = '';
+  mostrarAba('veiculos');
   $('#dialogo-veiculo').open && $('#dialogo-veiculo').close();
   ganchos.aoSairAprovado.forEach(f => f());
 }
@@ -94,9 +103,7 @@ function pararConsulta() {
 $('#botao-google').addEventListener('click', async () => {
   $('#erro-entrar').textContent = '';
   try { await entrarComGoogle(); } catch (e) {
-    if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') {
-      $('#erro-entrar').textContent = 'Não foi possível entrar. Tente novamente.';
-    }
+    $('#erro-entrar').textContent = mensagemErroLogin(e.code, navigator.userAgent);
   }
 });
 $('#botao-sair').addEventListener('click', () => sair());
@@ -240,8 +247,9 @@ $('#form-veiculo').addEventListener('submit', async ev => {
   const botao = $('#botao-salvar');
   botao.disabled = true;
   try {
-    if (estado.editando) await atualizarVeiculo(estado.editando, dados, auth.currentUser);
-    else await criarVeiculo(dados, auth.currentUser);
+    const autor = { uid: auth.currentUser.uid, nome: estado.perfil.nome };
+    if (estado.editando) await atualizarVeiculo(estado.editando, dados, autor);
+    else await criarVeiculo(dados, autor);
     $('#dialogo-veiculo').close();
   } catch (e) {
     $('#erro-veiculo').textContent = e.message === 'ja-existe'
@@ -263,9 +271,5 @@ $('#botao-excluir').addEventListener('click', async () => {
 
 // ---------- Abas ----------
 for (const aba of document.querySelectorAll('.aba')) {
-  aba.addEventListener('click', () => {
-    for (const a of document.querySelectorAll('.aba')) a.classList.toggle('ativa', a === aba);
-    $('#painel-veiculos').hidden = aba.dataset.aba !== 'veiculos';
-    $('#painel-admin').hidden = aba.dataset.aba !== 'admin';
-  });
+  aba.addEventListener('click', () => mostrarAba(aba.dataset.aba));
 }
