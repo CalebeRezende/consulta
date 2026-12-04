@@ -1,9 +1,10 @@
-// Cole aqui a configuração do seu projeto Firebase
-// (Console do Firebase → Configurações do projeto → Seus apps → App da Web).
+// Configuração do projeto Firebase "consulta-pelotao".
 // Estes valores são públicos por natureza; a proteção dos dados está em firestore.rules.
 export const firebaseConfig = {
-  apiKey: 'COLE_AQUI',
-  authDomain: 'SEU-PROJETO.firebaseapp.com',
-  projectId: 'SEU-PROJETO',
-  appId: 'COLE_AQUI',
+  apiKey: 'AIzaSyCeQN7_ZXgnt9sMV_m32hRhuFeu1Hvlubo',
+  authDomain: 'consulta-pelotao.firebaseapp.com',
+  projectId: 'consulta-pelotao',
+  storageBucket: 'consulta-pelotao.firebasestorage.app',
+  messagingSenderId: '165683957112',
+  appId: '1:165683957112:web:75fa214a073cbf4ff38c8d',
 };
