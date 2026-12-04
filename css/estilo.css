@@ -30,14 +30,24 @@ button, input, textarea { font: inherit; color: inherit; }
   background: rgba(14, 17, 22, 0.92); backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--borda);
 }
-.simbolo { width: 36px; height: 36px; object-fit: contain; }
+.simbolo { width: 44px; height: 44px; object-fit: contain; }
 .titulo { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .titulo strong { letter-spacing: 0.02em; }
 .titulo span { font-size: 0.8rem; color: var(--discreto); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Telas centrais */
-.tela-central { text-align: center; max-width: 380px; margin: 12vh auto 0; }
-.simbolo-grande { width: 120px; height: 120px; object-fit: contain; }
+.tela-central { text-align: center; max-width: 380px; margin: 6vh auto 0; }
+.simbolo-grande { width: min(220px, 60vw); aspect-ratio: 1; object-fit: contain; filter: drop-shadow(0 10px 30px rgba(37, 99, 235, 0.35)); }
+.simbolo-medio { width: 112px; aspect-ratio: 1; object-fit: contain; }
+.subtitulo { color: var(--destaque); font-weight: 700; letter-spacing: 0.04em; margin: 0 0 4px; font-size: 0.9rem; }
+.marca-dagua {
+  position: fixed; left: 50%; top: 55%; transform: translate(-50%, -50%);
+  width: min(80vw, 520px); opacity: 0.07; pointer-events: none; z-index: -1;
+}
+body:has([data-tela="entrar"]:not([hidden])) .marca-dagua,
+body:has(.tela-central:not([hidden])) .marca-dagua { display: none; }
+.cabecalho-dialogo { display: flex; align-items: center; gap: 10px; }
+.cabecalho-dialogo img { width: 36px; height: 36px; object-fit: contain; }
 .discreto { color: var(--discreto); }
 .erro { color: var(--perigo); min-height: 1.2em; margin: 8px 0 0; }
 .pilha { display: flex; flex-direction: column; gap: 12px; }
@@ -145,4 +155,8 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
 .botao-pequeno.nao { border-color: var(--perigo); color: #f87171; }
 .estado-usuario { font-size: 0.75rem; color: var(--discreto); }
 
-.rodape { text-align: center; color: var(--discreto); font-size: 0.8rem; padding: 16px 16px 84px; }
+.rodape {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  color: var(--discreto); font-size: 0.8rem; padding: 16px 16px 84px; text-align: left;
+}
+.rodape img { width: 32px; height: 32px; object-fit: contain; }

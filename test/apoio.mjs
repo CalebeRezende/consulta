@@ -5,7 +5,7 @@ import { extname, join, normalize } from 'node:path';
 import { build } from 'esbuild';
 
 const RAIZ = new URL('..', import.meta.url).pathname;
-const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml' };
+const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 export const PROJETO = 'demo-consulta';
 
 export async function iniciarServidor() {

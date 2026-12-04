@@ -53,8 +53,10 @@ principal e a pasta `/ (root)`. Em alguns minutos a página estará em
 > Isso não expõe dados: o código não contém segredos e o banco só responde a usuários aprovados.
 
 ### 5. Símbolo do pelotão
-Substitua `assets/simbolo.png` pelo símbolo enviado pelo Bruce (PNG quadrado,
-fundo transparente, de preferência 512×512).
+O símbolo do 2º Pelotão já está em `assets/` (cabeçalho, telas de entrada, formulário,
+marca-d'água, rodapé, ícone da aba, ícone ao "Adicionar à tela inicial" e prévia do link
+no WhatsApp). Para trocar, substitua `simbolo.png` (512×512, fundo transparente) e os ícones
+`favicon.png`, `icone-192.png`, `icone-512.png` e `apple-touch-icon.png`.
 
 ---
 

@@ -5,15 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0e1116">
   <meta name="robots" content="noindex, nofollow">
-  <title>Consulta de Veículos</title>
-  <link rel="icon" href="assets/simbolo.png">
+  <title>Consulta de Veículos · 2º Pelotão</title>
+  <meta name="description" content="Consulta de veículos de interesse do 2º Pelotão · 4ª Companhia · 1º BPTRAN. Acesso restrito.">
+  <meta property="og:title" content="Consulta de Veículos · 2º Pelotão">
+  <meta property="og:description" content="Acesso restrito aos membros do pelotão.">
+  <meta property="og:image" content="https://caleberezende.github.io/consulta/assets/icone-512.png">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icone-192.png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-title" content="2º Pelotão">
   <link rel="stylesheet" href="css/estilo.css">
 </head>
 <body>
   <header class="topo">
-    <img class="simbolo" src="assets/simbolo.png" alt="Símbolo do pelotão">
+    <img class="simbolo" src="assets/simbolo.png" alt="Símbolo do 2º Pelotão">
     <div class="titulo">
-      <strong>Consulta de Veículos</strong>
+      <strong>2º Pelotão · Consulta</strong>
       <span id="topo-usuario"></span>
     </div>
     <button id="botao-sair" class="botao-texto" hidden>Sair</button>
@@ -25,14 +34,16 @@
     </section>
 
     <section data-tela="entrar" class="tela-central" hidden>
-      <img class="simbolo-grande" src="assets/simbolo.png" alt="">
+      <img class="simbolo-grande" src="assets/simbolo.png" alt="Símbolo do 2º Pelotão">
       <h1>Consulta de Veículos</h1>
+      <p class="subtitulo">2º Pelotão · 4ª Companhia · 1º BPTRAN</p>
       <p class="discreto">Acesso restrito aos membros do pelotão.</p>
       <button id="botao-google" class="botao-primario">Entrar com Google</button>
       <p id="erro-entrar" class="erro" role="alert"></p>
     </section>
 
     <section data-tela="codigo" class="tela-central" hidden>
+      <img class="simbolo-medio" src="assets/simbolo.png" alt="">
       <h1>Código de acesso</h1>
       <p class="discreto">Digite o código fornecido pelo administrador. Depois disso, seu acesso precisa ser aprovado.</p>
       <form id="form-codigo" class="pilha">
@@ -43,11 +54,13 @@
     </section>
 
     <section data-tela="aguardando" class="tela-central" hidden>
+      <img class="simbolo-medio" src="assets/simbolo.png" alt="">
       <h1>Aguardando aprovação</h1>
       <p class="discreto">Seu pedido foi enviado. Esta tela muda sozinha quando o administrador aprovar.</p>
     </section>
 
     <section data-tela="negado" class="tela-central" hidden>
+      <img class="simbolo-medio" src="assets/simbolo.png" alt="">
       <h1>Acesso negado</h1>
       <p class="discreto" id="texto-negado">Fale com o administrador do pelotão.</p>
     </section>
@@ -75,7 +88,10 @@
 
   <dialog id="dialogo-veiculo">
     <form id="form-veiculo" method="dialog" class="pilha">
-      <h2 id="titulo-dialogo">Novo veículo</h2>
+      <div class="cabecalho-dialogo">
+        <img src="assets/simbolo.png" alt="">
+        <h2 id="titulo-dialogo">Novo veículo</h2>
+      </div>
       <label>Placa
         <input id="campo-placa" required maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC1D23">
       </label>
@@ -109,7 +125,11 @@
   <datalist id="lista-modelos"></datalist>
   <datalist id="lista-cores"></datalist>
 
-  <footer class="rodape">Idealizado por Bruce</footer>
+  <img class="marca-dagua" src="assets/simbolo.png" alt="" aria-hidden="true">
+  <footer class="rodape">
+    <img src="assets/favicon.png" alt="">
+    <span>2º Pelotão · 4ª Cia · 1º BPTRAN<br>Idealizado por Bruce</span>
+  </footer>
 
   <script type="module" src="js/app.js"></script>
   <script type="module" src="js/admin.js"></script>

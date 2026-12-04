@@ -28,6 +28,18 @@ async function cadastrar(p, { placa, modelo, cor, situacao, artigo = '' }) {
 }
 
 export async function tarefa3({ browser, sdk, srv }) {
+  { // tela inicial com o símbolo
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+    await prepararContexto(ctx, sdk);
+    const p = await ctx.newPage();
+    await p.goto(srv.url + '?emulador=1');
+    await tela(p, 'entrar').waitFor();
+    assert.ok(await p.locator('.simbolo-grande').evaluate(i => i.complete && i.naturalWidth === 512));
+    await mkdir('test/saida', { recursive: true });
+    await p.waitForTimeout(300);
+    await p.screenshot({ path: 'test/saida/entrar.png' });
+    await ctx.close();
+  }
   const adm = await novoUsuario(browser, sdk, srv, 'admin', 'Admin Geral');
   await semear('config/acesso', { codigo: 'SEGREDO1' });
   await semear(`usuarios/${adm.id}`, { nome: 'Admin Geral', email: 'admin@x.com', papel: 'admin', status: 'aprovado' });
@@ -76,6 +88,9 @@ export async function tarefa3({ browser, sdk, srv }) {
 
   await mkdir('test/saida', { recursive: true });
   await m.p.screenshot({ path: 'test/saida/consulta.png' });
+  await c1.click();
+  await m.p.screenshot({ path: 'test/saida/formulario.png' });
+  await m.p.getByRole('button', { name: 'Cancelar' }).click();
   return { adm, m };
 }
 
