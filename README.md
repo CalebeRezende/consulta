@@ -79,6 +79,16 @@ pago (cobrança por uso, normalmente centavos) ou a página pode ser ajustada pa
 
 ---
 
+### Cache no aparelho
+Depois que um usuário aprovado entra, o app guarda os veículos no aparelho. Assim, ao reabrir
+em até ~30 minutos, o Firebase só cobra a leitura do que mudou. O cache é apagado ao tocar em
+**Sair** e automaticamente quando a pessoa é bloqueada ou recusada.
+
+### Publicando uma alteração
+Sempre que mudar algum arquivo da página, rode `./versao.sh N` com um número maior que o atual
+(veja em `index.html`, `?v=`). Isso força os celulares a baixarem a versão nova em vez de usar
+cópias antigas guardadas.
+
 ## Desenvolvimento e testes
 Requisitos: Node 20+, Java 11+ (para os emuladores do Firebase) e Playwright.
 

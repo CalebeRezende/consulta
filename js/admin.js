@@ -1,8 +1,8 @@
 // Área de administração: código de acesso, pedidos e usuários.
-import { auth } from './firebase.js';
-import { observarUsuarios, definirStatus, removerUsuario, observarCodigo, trocarCodigo } from './dados.js';
-import { gerarCodigo } from './constantes.js';
-import { ehAdmin, aoMudarAprovacao } from './app.js?v=2';
+import { auth } from './firebase.js?v=3';
+import { observarUsuarios, definirStatus, removerUsuario, observarCodigo, trocarCodigo } from './dados.js?v=3';
+import { gerarCodigo } from './constantes.js?v=3';
+import { ehAdmin, aoMudarAprovacao } from './app.js?v=3';
 
 const painel = document.querySelector('#painel-admin');
 const contador = document.querySelector('#contador-pendentes');

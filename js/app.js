@@ -1,11 +1,11 @@
 // Controle da página: telas por estado do usuário, consulta e formulário de veículo.
-import { auth, entrarComGoogle, sair, observarLogin } from './firebase.js';
+import { auth, entrarComGoogle, sair, observarLogin, limparCacheLocal, marcarCacheEmUso, cacheEmUso } from './firebase.js?v=3';
 import {
   observarMeuUsuario, solicitarAcesso, observarVeiculos, criarVeiculo, atualizarVeiculo, excluirVeiculo,
-} from './dados.js';
-import { normalizarPlaca, placaValida, formatarPlaca } from './placa.js';
-import { SITUACOES, situacaoPorValor, MODELOS } from './constantes.js';
-import { mensagemErroLogin } from './mensagens.js';
+} from './dados.js?v=3';
+import { normalizarPlaca, placaValida, formatarPlaca } from './placa.js?v=3';
+import { SITUACOES, situacaoPorValor, MODELOS } from './constantes.js?v=3';
+import { mensagemErroLogin } from './mensagens.js?v=3';
 
 const $ = sel => document.querySelector(sel);
 const CORES = ['Branco', 'Preto', 'Prata', 'Cinza', 'Vermelho', 'Azul', 'Verde', 'Amarelo', 'Bege', 'Marrom', 'Vinho', 'Laranja', 'Dourado'];
@@ -51,9 +51,16 @@ observarLogin(usuario => {
   });
 });
 
-function aplicarPerfil(perfil) {
+async function aplicarPerfil(perfil) {
   estado.perfil = perfil;
-  if (perfil?.status !== 'aprovado') pararConsulta();
+  if (perfil?.status !== 'aprovado') {
+    pararConsulta();
+    if (cacheEmUso()) { // perdeu o acesso: apaga os veículos guardados no aparelho
+      estado.pararMeuUsuario?.();
+      await limparCacheLocal();
+      return location.reload();
+    }
+  }
   if (!perfil) return mostrarTela('codigo');
   if (perfil.status === 'pendente') return mostrarTela('aguardando');
   if (perfil.status === 'recusado') {
@@ -74,6 +81,7 @@ function mostrarAba(nome) {
 }
 
 function iniciarConsulta() {
+  marcarCacheEmUso();
   mostrarTela('consulta');
   $('#abas').hidden = !ehAdmin();
   if (!ehAdmin()) mostrarAba('veiculos');

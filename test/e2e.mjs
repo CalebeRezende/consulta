@@ -13,6 +13,7 @@ async function novoUsuario(browser, sdk, srv, uid, nome) {
   await prepararContexto(ctx, sdk);
   const p = await ctx.newPage();
   p.on('pageerror', e => console.error(`[${uid}] erro na página:`, e.message));
+  p.on('console', m => m.type() === 'error' && console.error(`[${uid}] console:`, m.text()));
   const id = await entrar(p, srv.url, uid, nome);
   return { ctx, p, id };
 }
@@ -109,8 +110,12 @@ export async function tarefa4({ browser, sdk, srv, adm, m }) {
   await linhaUsuario(adm.p, 'cabo@x.com').getByRole('button', { name: 'Aprovar' }).click();
   await tela(cabo.p, 'consulta').waitFor();
 
-  // bloquear um membro com a página aberta
+  // bloquear um membro com a página aberta (e com cache no aparelho ativo)
+  await m.p.reload();
+  await cartoes(m.p).first().waitFor();
+  assert.ok(await m.p.evaluate(async () => (await indexedDB.databases()).some(d => d.name.startsWith('firestore/'))));
   await linhaUsuario(adm.p, 'soldado@x.com').getByRole('button', { name: 'Bloquear' }).click();
+  await m.p.waitForFunction(async () => !(await indexedDB.databases()).some(d => d.name.startsWith('firestore/')));
   await tela(m.p, 'negado').waitFor();
   assert.equal(await cartoes(m.p).count(), 0);
   await linhaUsuario(adm.p, 'soldado@x.com').getByRole('button', { name: 'Reativar' }).click();
@@ -154,8 +159,16 @@ export async function tarefa4({ browser, sdk, srv, adm, m }) {
 
   // sair estando na aba Administração e entrar como membro não pode deixar a tela vazia
   await adm.p.getByRole('button', { name: /Administração/ }).click();
-  await adm.p.getByRole('button', { name: 'Sair' }).click();
+  const bancosLocais = p => p.evaluate(async () => (await indexedDB.databases()).map(d => d.name).filter(n => n.startsWith('firestore/')));
+  await adm.p.reload();
+  await tela(adm.p, 'consulta').waitFor();
+  await cartoes(adm.p).first().waitFor();
+  assert.ok((await bancosLocais(adm.p)).length > 0, 'cache local deveria existir enquanto logado');
+  await adm.p.getByRole('button', { name: /Administração/ }).click();
+  await Promise.all([adm.p.waitForEvent('load'), adm.p.getByRole('button', { name: 'Sair' }).click()]);
   await tela(adm.p, 'entrar').waitFor();
+  await adm.p.waitForFunction(() => typeof window.__entrarTeste === 'function');
+  assert.deepEqual(await bancosLocais(adm.p), [], 'cache local deve ser apagado ao sair');
   await adm.p.evaluate(() => window.__entrarTeste('cabo', 'cabo@x.com', 'Cabo Souza'));
   await tela(adm.p, 'consulta').waitFor();
   await adm.p.getByRole('button', { name: '+ Veículo' }).waitFor();
