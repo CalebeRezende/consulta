@@ -1,0 +1,63 @@
+// Acesso ao Firestore. As regras do servidor decidem o que é permitido.
+import {
+  doc, collection, setDoc, updateDoc, deleteDoc, onSnapshot, runTransaction, serverTimestamp,
+} from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
+import { db } from './firebase.js';
+import { normalizarPlaca } from './placa.js';
+
+const nomeDe = user => user.displayName || user.email || 'Sem nome';
+
+export function observarMeuUsuario(uid, cb, erro) {
+  return onSnapshot(doc(db, 'usuarios', uid), s => cb(s.exists() ? s.data() : null), erro);
+}
+
+export async function solicitarAcesso(user, codigo) {
+  await setDoc(doc(db, 'usuarios', user.uid), {
+    nome: nomeDe(user).slice(0, 100),
+    email: user.email,
+    foto: (user.photoURL || '').slice(0, 500),
+    papel: 'membro',
+    status: 'pendente',
+    codigoInformado: String(codigo).trim().toUpperCase(),
+    criadoEm: serverTimestamp(),
+  });
+}
+
+export function observarVeiculos(cb, erro) {
+  return onSnapshot(collection(db, 'veiculos'), s => cb(s.docs.map(d => d.data({ serverTimestamps: 'estimate' }))), erro);
+}
+
+function camposEditaveis(d) {
+  return {
+    modelo: d.modelo.trim(),
+    cor: d.cor.trim(),
+    situacao: d.situacao,
+    artigo: (d.artigo || '').trim(),
+    observacoes: (d.observacoes || '').trim(),
+  };
+}
+
+function carimboEdicao(user) {
+  return { atualizadoPor: user.uid, atualizadoPorNome: nomeDe(user).slice(0, 100), atualizadoEm: serverTimestamp() };
+}
+
+export async function criarVeiculo(dados, user) {
+  const placa = normalizarPlaca(dados.placa);
+  const ref = doc(db, 'veiculos', placa);
+  await runTransaction(db, async t => {
+    if ((await t.get(ref)).exists()) throw new Error('ja-existe');
+    t.set(ref, {
+      placa, ...camposEditaveis(dados),
+      criadoPor: user.uid, criadoPorNome: nomeDe(user).slice(0, 100), criadoEm: serverTimestamp(),
+      ...carimboEdicao(user),
+    });
+  });
+}
+
+export function atualizarVeiculo(placa, dados, user) {
+  return updateDoc(doc(db, 'veiculos', placa), { ...camposEditaveis(dados), ...carimboEdicao(user) });
+}
+
+export function excluirVeiculo(placa) {
+  return deleteDoc(doc(db, 'veiculos', placa));
+}

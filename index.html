@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0e1116">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Consulta de Veículos</title>
+  <link rel="icon" href="assets/simbolo.png">
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+  <header class="topo">
+    <img class="simbolo" src="assets/simbolo.png" alt="Símbolo do pelotão">
+    <div class="titulo">
+      <strong>Consulta de Veículos</strong>
+      <span id="topo-usuario"></span>
+    </div>
+    <button id="botao-sair" class="botao-texto" hidden>Sair</button>
+  </header>
+
+  <main>
+    <section data-tela="carregando" class="tela-central">
+      <p class="discreto">Carregando…</p>
+    </section>
+
+    <section data-tela="entrar" class="tela-central" hidden>
+      <img class="simbolo-grande" src="assets/simbolo.png" alt="">
+      <h1>Consulta de Veículos</h1>
+      <p class="discreto">Acesso restrito aos membros do pelotão.</p>
+      <button id="botao-google" class="botao-primario">Entrar com Google</button>
+      <p id="erro-entrar" class="erro" role="alert"></p>
+    </section>
+
+    <section data-tela="codigo" class="tela-central" hidden>
+      <h1>Código de acesso</h1>
+      <p class="discreto">Digite o código fornecido pelo administrador. Depois disso, seu acesso precisa ser aprovado.</p>
+      <form id="form-codigo" class="pilha">
+        <input id="campo-codigo" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Código" required>
+        <button class="botao-primario">Enviar código</button>
+      </form>
+      <p id="erro-codigo" class="erro" role="alert"></p>
+    </section>
+
+    <section data-tela="aguardando" class="tela-central" hidden>
+      <h1>Aguardando aprovação</h1>
+      <p class="discreto">Seu pedido foi enviado. Esta tela muda sozinha quando o administrador aprovar.</p>
+    </section>
+
+    <section data-tela="negado" class="tela-central" hidden>
+      <h1>Acesso negado</h1>
+      <p class="discreto" id="texto-negado">Fale com o administrador do pelotão.</p>
+    </section>
+
+    <section data-tela="consulta" hidden>
+      <nav class="abas" id="abas" hidden>
+        <button class="aba ativa" data-aba="veiculos">Veículos</button>
+        <button class="aba" data-aba="admin">Administração <span id="contador-pendentes" class="contador" hidden></span></button>
+      </nav>
+
+      <div id="painel-veiculos">
+        <div class="barra-busca">
+          <input id="busca" type="search" placeholder="Buscar placa ou modelo" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        </div>
+        <div id="filtros" class="filtros"></div>
+        <p id="resumo" class="discreto resumo"></p>
+        <ul id="lista" class="lista"></ul>
+        <p id="erro-lista" class="erro" role="alert"></p>
+        <button id="botao-novo" class="botao-flutuante">+ Veículo</button>
+      </div>
+
+      <div id="painel-admin" hidden></div>
+    </section>
+  </main>
+
+  <dialog id="dialogo-veiculo">
+    <form id="form-veiculo" method="dialog" class="pilha">
+      <h2 id="titulo-dialogo">Novo veículo</h2>
+      <label>Placa
+        <input id="campo-placa" required maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC1D23">
+      </label>
+      <label>Modelo
+        <input id="campo-modelo" list="lista-modelos" required maxlength="60" autocomplete="off" placeholder="Escolha ou digite">
+      </label>
+      <label>Cor
+        <input id="campo-cor" list="lista-cores" required maxlength="30" autocomplete="off">
+      </label>
+      <fieldset>
+        <legend>Situação</legend>
+        <div id="opcoes-situacao" class="opcoes-situacao"></div>
+      </fieldset>
+      <label>Artigo <span class="discreto">(opcional)</span>
+        <input id="campo-artigo" maxlength="60" autocomplete="off" placeholder="Ex.: Art. 157">
+      </label>
+      <label>Observações <span class="discreto">(opcional)</span>
+        <textarea id="campo-observacoes" maxlength="500" rows="3"></textarea>
+      </label>
+      <p id="meta-veiculo" class="discreto meta"></p>
+      <p id="erro-veiculo" class="erro" role="alert"></p>
+      <div class="acoes">
+        <button type="button" id="botao-excluir" class="botao-perigo" hidden>Excluir</button>
+        <span class="espaco"></span>
+        <button type="button" id="botao-cancelar" class="botao-texto">Cancelar</button>
+        <button type="submit" id="botao-salvar" class="botao-primario">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <datalist id="lista-modelos"></datalist>
+  <datalist id="lista-cores"></datalist>
+
+  <footer class="rodape">Idealizado por Bruce</footer>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

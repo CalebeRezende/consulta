@@ -1,0 +1,99 @@
+// Teste de ponta a ponta: roda dentro de `firebase emulators:exec` (auth + firestore).
+import assert from 'node:assert/strict';
+import { mkdir } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)('playwright');
+import { iniciarServidor, pacoteSdk, prepararContexto, semear, limparEmulador, entrar } from './apoio.mjs';
+
+const tela = (p, nome) => p.locator(`[data-tela="${nome}"]`);
+const cartoes = p => p.locator('.cartao-veiculo');
+
+async function novoUsuario(browser, sdk, srv, uid, nome) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await prepararContexto(ctx, sdk);
+  const p = await ctx.newPage();
+  p.on('pageerror', e => console.error(`[${uid}] erro na página:`, e.message));
+  const id = await entrar(p, srv.url, uid, nome);
+  return { ctx, p, id };
+}
+
+async function cadastrar(p, { placa, modelo, cor, situacao, artigo = '' }) {
+  await p.getByRole('button', { name: '+ Veículo' }).click();
+  await p.locator('#campo-placa').fill(placa);
+  await p.locator('#campo-modelo').fill(modelo);
+  await p.locator('#campo-cor').fill(cor);
+  await p.locator(`input[name="situacao"][value="${situacao}"]`).check({ force: true });
+  await p.locator('#campo-artigo').fill(artigo);
+  await p.getByRole('button', { name: 'Salvar' }).click();
+}
+
+export async function tarefa3({ browser, sdk, srv }) {
+  const adm = await novoUsuario(browser, sdk, srv, 'admin', 'Admin Geral');
+  await semear('config/acesso', { codigo: 'SEGREDO1' });
+  await semear(`usuarios/${adm.id}`, { nome: 'Admin Geral', email: 'admin@x.com', papel: 'admin', status: 'aprovado' });
+  await tela(adm.p, 'consulta').waitFor();
+
+  const m = await novoUsuario(browser, sdk, srv, 'soldado', 'Soldado Silva');
+  await tela(m.p, 'codigo').waitFor();
+  await m.p.locator('#campo-codigo').fill('errado');
+  await m.p.getByRole('button', { name: 'Enviar código' }).click();
+  await m.p.getByText('Código inválido').waitFor();
+  await m.p.locator('#campo-codigo').fill(' segredo1 ');
+  await m.p.getByRole('button', { name: 'Enviar código' }).click();
+  await tela(m.p, 'aguardando').waitFor();
+
+  await semear(`usuarios/${m.id}`, { nome: 'Soldado Silva', email: 'soldado@x.com', papel: 'membro', status: 'aprovado', codigoInformado: 'SEGREDO1' });
+  await tela(m.p, 'consulta').waitFor();
+
+  await cadastrar(m.p, { placa: 'abc-1d23', modelo: 'Fiat Uno', cor: 'Prata', situacao: 'procurado', artigo: 'Art. 157' });
+  const c1 = cartoes(m.p).filter({ hasText: 'ABC-1D23' });
+  await c1.waitFor();
+  assert.match(await c1.innerText(), /Procurado/);
+  assert.equal(await c1.evaluate(e => getComputedStyle(e).getPropertyValue('--cor').trim()), '#dc2626');
+  await cadastrar(m.p, { placa: 'XYZ9876', modelo: 'Honda Civic', cor: 'Preto', situacao: 'roubado' });
+  await cartoes(m.p).filter({ hasText: 'XYZ-9876' }).waitFor();
+
+  await m.p.locator('#busca').fill('1d2');
+  assert.equal(await cartoes(m.p).count(), 1);
+  await m.p.locator('#busca').fill('');
+  await m.p.locator('.filtro[data-situacao="roubado"]').click();
+  assert.equal(await cartoes(m.p).count(), 1);
+  assert.match(await cartoes(m.p).first().innerText(), /XYZ-9876/);
+  await m.p.locator('.filtro[data-situacao=""]').click();
+  assert.equal(await cartoes(m.p).count(), 2);
+
+  await c1.click();
+  assert.ok(await m.p.locator('#campo-placa').isDisabled());
+  assert.ok(!(await m.p.getByRole('button', { name: 'Excluir' }).isVisible()));
+  await m.p.locator('input[name="situacao"][value="abordado"]').check({ force: true });
+  await m.p.getByRole('button', { name: 'Salvar' }).click();
+  await c1.filter({ hasText: 'Abordado' }).waitFor();
+  await adm.p.locator('.cartao-veiculo', { hasText: 'Abordado' }).waitFor(); // tempo real no outro aparelho
+
+  await cadastrar(m.p, { placa: 'ABC1D23', modelo: 'Gol', cor: 'Azul', situacao: 'furtado' });
+  await m.p.getByText('já está cadastrada').waitFor();
+  await m.p.getByRole('button', { name: 'Cancelar' }).click();
+
+  await mkdir('test/saida', { recursive: true });
+  await m.p.screenshot({ path: 'test/saida/consulta.png' });
+  return { adm, m };
+}
+
+const passos = { tarefa3 };
+const browser = await chromium.launch();
+const srv = await iniciarServidor();
+const sdk = await pacoteSdk();
+let falhou = false;
+try {
+  await limparEmulador();
+  const estado = await passos.tarefa3({ browser, sdk, srv });
+  console.log('ok - tarefa 3');
+  if (passos.tarefa4) { await passos.tarefa4({ browser, sdk, srv, ...estado }); console.log('ok - tarefa 4'); }
+} catch (e) {
+  falhou = true;
+  console.error('FALHOU:', e);
+} finally {
+  await browser.close();
+  srv.fechar();
+}
+process.exit(falhou ? 1 : 0);
