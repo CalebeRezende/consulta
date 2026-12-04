@@ -1,0 +1,79 @@
+rules_version = '2';
+// Regras de segurança da Consulta de Veículos.
+// Toda permissão do app é imposta AQUI; a página apenas reflete.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function logado() { return request.auth != null; }
+    function meuDoc() { return /databases/$(database)/documents/usuarios/$(request.auth.uid); }
+    function meuUsuario() { return get(meuDoc()).data; }
+    function aprovado() {
+      return logado() && exists(meuDoc()) && meuUsuario().status == 'aprovado';
+    }
+    function admin() { return aprovado() && meuUsuario().papel == 'admin'; }
+    function codigoAtual() {
+      return get(/databases/$(database)/documents/config/acesso).data.codigo;
+    }
+    function textoAte(v, max) { return v is string && v.size() <= max; }
+
+    match /config/acesso {
+      allow read, write: if admin();
+    }
+
+    match /usuarios/{uid} {
+      allow get: if logado() && (request.auth.uid == uid || admin());
+      allow list: if admin();
+
+      // Pedido de acesso: só o próprio, pendente, membro, com o código vigente.
+      allow create: if logado() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['nome', 'email', 'foto', 'papel', 'status', 'codigoInformado', 'criadoEm'])
+        && request.resource.data.status == 'pendente'
+        && request.resource.data.papel == 'membro'
+        && request.resource.data.codigoInformado == codigoAtual()
+        && request.resource.data.email == request.auth.token.email
+        && textoAte(request.resource.data.nome, 100)
+        && textoAte(request.resource.data.foto, 500)
+        && request.resource.data.criadoEm == request.time;
+
+      // Só o admin muda status/papel, e não de si mesmo (evita ficar sem admin).
+      allow update: if admin() && request.auth.uid != uid
+        && request.resource.data.status in ['pendente', 'aprovado', 'recusado', 'bloqueado']
+        && request.resource.data.papel in ['membro', 'admin'];
+      allow delete: if admin() && request.auth.uid != uid;
+    }
+
+    match /veiculos/{placa} {
+      function situacaoValida(s) {
+        return s in ['procurado', 'roubado', 'furtado', 'abordado', 'localizado'];
+      }
+      function camposValidos(d) {
+        return d.keys().hasOnly(['placa', 'modelo', 'cor', 'situacao', 'artigo', 'observacoes',
+                                 'criadoPor', 'criadoPorNome', 'criadoEm',
+                                 'atualizadoPor', 'atualizadoPorNome', 'atualizadoEm'])
+          && d.placa == placa
+          && placa.matches('^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$')
+          && textoAte(d.modelo, 60) && d.modelo.size() > 0
+          && textoAte(d.cor, 30) && d.cor.size() > 0
+          && situacaoValida(d.situacao)
+          && textoAte(d.artigo, 60)
+          && textoAte(d.observacoes, 500)
+          && textoAte(d.atualizadoPorNome, 100)
+          && d.atualizadoPor == request.auth.uid
+          && d.atualizadoEm == request.time;
+      }
+
+      allow read: if aprovado();
+      allow create: if aprovado()
+        && camposValidos(request.resource.data)
+        && request.resource.data.criadoPor == request.auth.uid
+        && request.resource.data.criadoEm == request.time
+        && textoAte(request.resource.data.criadoPorNome, 100);
+      allow update: if aprovado()
+        && camposValidos(request.resource.data)
+        && request.resource.data.criadoPor == resource.data.criadoPor
+        && request.resource.data.criadoPorNome == resource.data.criadoPorNome
+        && request.resource.data.criadoEm == resource.data.criadoEm;
+      allow delete: if admin();
+    }
+  }
+}
