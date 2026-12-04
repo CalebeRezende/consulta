@@ -2,7 +2,7 @@
 import { auth } from './firebase.js';
 import { observarUsuarios, definirStatus, removerUsuario, observarCodigo, trocarCodigo } from './dados.js';
 import { gerarCodigo } from './constantes.js';
-import { ehAdmin, aoMudarAprovacao } from './app.js';
+import { ehAdmin, aoMudarAprovacao } from './app.js?v=2';
 
 const painel = document.querySelector('#painel-admin');
 const contador = document.querySelector('#contador-pendentes');
