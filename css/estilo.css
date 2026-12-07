@@ -119,6 +119,11 @@ legend { font-size: 0.9rem; color: var(--discreto); margin-bottom: 6px; }
 }
 .detalhe { margin-top: 8px; }
 .artigo { margin-top: 2px; color: var(--destaque); font-size: 0.9rem; }
+.observacoes {
+  margin-top: 4px; color: #b6c0cc; font-size: 0.82rem; line-height: 1.35;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  white-space: pre-line; overflow-wrap: anywhere;
+}
 .rodape-cartao { margin-top: 6px; color: var(--discreto); font-size: 0.75rem; }
 
 /* Diálogo */

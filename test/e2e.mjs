@@ -18,13 +18,14 @@ async function novoUsuario(browser, sdk, srv, uid, nome) {
   return { ctx, p, id };
 }
 
-async function cadastrar(p, { placa, modelo, cor, situacao, artigo = '' }) {
+async function cadastrar(p, { placa, modelo, cor, situacao, artigo = '', observacoes = '' }) {
   await p.getByRole('button', { name: '+ Veículo' }).click();
   await p.locator('#campo-placa').fill(placa);
   await p.locator('#campo-modelo').fill(modelo);
   await p.locator('#campo-cor').fill(cor);
   await p.locator(`input[name="situacao"][value="${situacao}"]`).check({ force: true });
   await p.locator('#campo-artigo').fill(artigo);
+  await p.locator('#campo-observacoes').fill(observacoes);
   await p.getByRole('button', { name: 'Salvar' }).click();
 }
 
@@ -58,13 +59,15 @@ export async function tarefa3({ browser, sdk, srv }) {
   await semear(`usuarios/${m.id}`, { nome: 'Soldado Silva', email: 'soldado@x.com', papel: 'membro', status: 'aprovado', codigoInformado: 'SEGREDO1' });
   await tela(m.p, 'consulta').waitFor();
 
-  await cadastrar(m.p, { placa: 'abc-1d23', modelo: 'Fiat Uno', cor: 'Prata', situacao: 'procurado', artigo: 'Art. 157' });
+  await cadastrar(m.p, { placa: 'abc-1d23', modelo: 'Fiat Uno', cor: 'Prata', situacao: 'procurado', artigo: 'Art. 157', observacoes: 'Visto na Av. Brasil, 2 ocupantes' });
   const c1 = cartoes(m.p).filter({ hasText: 'ABC-1D23' });
   await c1.waitFor();
   assert.match(await c1.innerText(), /Procurado/);
+  assert.equal((await c1.locator('.observacoes').innerText()).trim(), 'Visto na Av. Brasil, 2 ocupantes');
   assert.equal(await c1.evaluate(e => getComputedStyle(e).getPropertyValue('--cor').trim()), '#dc2626');
   await cadastrar(m.p, { placa: 'XYZ9876', modelo: 'Honda Civic', cor: 'Preto', situacao: 'roubado' });
   await cartoes(m.p).filter({ hasText: 'XYZ-9876' }).waitFor();
+  assert.equal(await cartoes(m.p).filter({ hasText: 'XYZ-9876' }).locator('.observacoes').count(), 0);
 
   await m.p.locator('#busca').fill('1d2');
   assert.equal(await cartoes(m.p).count(), 1);

@@ -7,7 +7,7 @@ import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager, memoryLocalCache, connectFirestoreEmulator,
   terminate, clearIndexedDbPersistence,
 } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
-import { firebaseConfig } from './firebase-config.js?v=3';
+import { firebaseConfig } from './firebase-config.js?v=4';
 
 export const modoEmulador = new URLSearchParams(location.search).has('emulador')
   && ['localhost', '127.0.0.1'].includes(location.hostname);
