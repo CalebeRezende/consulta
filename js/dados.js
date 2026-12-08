@@ -1,9 +1,9 @@
 // Acesso ao Firestore. As regras do servidor decidem o que é permitido.
 import {
-  doc, collection, setDoc, updateDoc, deleteDoc, onSnapshot, runTransaction, serverTimestamp,
+  doc, collection, setDoc, updateDoc, deleteDoc, onSnapshot, runTransaction, serverTimestamp, writeBatch,
 } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
-import { db } from './firebase.js?v=5';
-import { normalizarPlaca } from './placa.js?v=5';
+import { db } from './firebase.js?v=6';
+import { normalizarPlaca } from './placa.js?v=6';
 
 const nomeDe = user => user.displayName || user.email || 'Sem nome';
 
@@ -60,8 +60,33 @@ export function atualizarVeiculo(placa, dados, autor) {
   return updateDoc(doc(db, 'veiculos', placa), { ...camposEditaveis(dados), ...carimboEdicao(autor) });
 }
 
+// Exclui o veículo e, se houver, o pedido de exclusão dele (só admin).
 export function excluirVeiculo(placa) {
-  return deleteDoc(doc(db, 'veiculos', placa));
+  const lote = writeBatch(db);
+  lote.delete(doc(db, 'veiculos', placa));
+  lote.delete(doc(db, 'pedidosExclusao', placa));
+  return lote.commit();
+}
+
+// ---------- Pedidos de exclusão ----------
+export function observarPedidosExclusao(cb, erro) {
+  return onSnapshot(collection(db, 'pedidosExclusao'),
+    s => cb(s.docs.map(d => d.data({ serverTimestamps: 'estimate' }))), erro);
+}
+
+export async function pedirExclusao(placa, motivo, autor) {
+  const ref = doc(db, 'pedidosExclusao', placa);
+  await runTransaction(db, async t => {
+    if ((await t.get(ref)).exists()) throw new Error('ja-pedido');
+    t.set(ref, {
+      placa, motivo: motivo.trim(), solicitadoPor: autor.uid, solicitadoPorNome: autor.nome,
+      criadoEm: serverTimestamp(),
+    });
+  });
+}
+
+export function descartarPedidoExclusao(placa) {
+  return deleteDoc(doc(db, 'pedidosExclusao', placa));
 }
 
 // ---------- Administração (as regras só permitem ao admin) ----------

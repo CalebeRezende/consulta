@@ -1,12 +1,13 @@
 // Controle da página: telas por estado do usuário, consulta e formulário de veículo.
-import { auth, entrarComGoogle, sair, observarLogin, limparCacheLocal, marcarCacheEmUso, cacheEmUso } from './firebase.js?v=5';
+import { auth, entrarComGoogle, sair, observarLogin, limparCacheLocal, marcarCacheEmUso, cacheEmUso } from './firebase.js?v=6';
 import {
   observarMeuUsuario, solicitarAcesso, observarVeiculos, criarVeiculo, atualizarVeiculo, excluirVeiculo,
-} from './dados.js?v=5';
-import { normalizarPlaca, placaValida, formatarPlaca } from './placa.js?v=5';
-import { SITUACOES, situacaoPorValor, MODELOS } from './constantes.js?v=5';
-import { mensagemErroLogin } from './mensagens.js?v=5';
-import { prepararBotaoGoogle, desativarSelecaoAutomatica } from './login-google.js?v=5';
+  observarPedidosExclusao, pedirExclusao,
+} from './dados.js?v=6';
+import { normalizarPlaca, placaValida, formatarPlaca } from './placa.js?v=6';
+import { SITUACOES, situacaoPorValor, MODELOS } from './constantes.js?v=6';
+import { mensagemErroLogin } from './mensagens.js?v=6';
+import { prepararBotaoGoogle, desativarSelecaoAutomatica } from './login-google.js?v=6';
 
 const $ = sel => document.querySelector(sel);
 const CORES = ['Branco', 'Preto', 'Prata', 'Cinza', 'Vermelho', 'Azul', 'Verde', 'Amarelo', 'Bege', 'Marrom', 'Vinho', 'Laranja', 'Dourado'];
@@ -19,6 +20,8 @@ const estado = {
   editando: null,      // placa em edição, ou null para novo
   pararMeuUsuario: null,
   pararVeiculos: null,
+  pedidosExclusao: new Map(), // placa → pedido
+  pararPedidos: null,
 };
 export const contexto = estado; // usado pela área de administração
 
@@ -31,7 +34,10 @@ export function ehAdmin() {
   return estado.perfil?.status === 'aprovado' && estado.perfil?.papel === 'admin';
 }
 
-const ganchos = { aoEntrarAprovado: [], aoSairAprovado: [] };
+const ganchos = { aoEntrarAprovado: [], aoSairAprovado: [], aoMudarPedidos: [] };
+export function aoMudarPedidosExclusao(fn) {
+  ganchos.aoMudarPedidos.push(fn);
+}
 export function aoMudarAprovacao(entrar, sairFn) {
   ganchos.aoEntrarAprovado.push(entrar);
   ganchos.aoSairAprovado.push(sairFn);
@@ -93,6 +99,13 @@ function iniciarConsulta() {
       desenharLista();
     }, () => { $('#erro-lista').textContent = 'Sem permissão para ver os veículos.'; });
   }
+  if (!estado.pararPedidos) {
+    estado.pararPedidos = observarPedidosExclusao(lista => {
+      estado.pedidosExclusao = new Map(lista.map(p => [p.placa, p]));
+      desenharLista();
+      ganchos.aoMudarPedidos.forEach(f => f(lista));
+    }, () => {});
+  }
   ganchos.aoEntrarAprovado.forEach(f => f());
 }
 
@@ -100,6 +113,9 @@ function pararConsulta() {
   estado.pararVeiculos?.();
   estado.pararVeiculos = null;
   estado.veiculos = [];
+  estado.pararPedidos?.();
+  estado.pararPedidos = null;
+  estado.pedidosExclusao = new Map();
   $('#lista').replaceChildren();
   $('#filtros').replaceChildren();
   $('#resumo').textContent = '';
@@ -196,6 +212,7 @@ function desenharLista() {
     li.append(linha, detalhe);
     if (v.artigo) li.append(el('div', 'artigo', v.artigo));
     if (v.observacoes) li.append(el('div', 'observacoes', v.observacoes));
+    if (estado.pedidosExclusao.has(v.placa)) li.append(el('span', 'selo-exclusao', 'Exclusão solicitada'));
     li.append(el('div', 'rodape-cartao', [v.atualizadoPorNome, quando(v.atualizadoEm)].filter(Boolean).join(' · ')));
     const abrir = () => abrirFormulario(v);
     li.addEventListener('click', abrir);
@@ -233,6 +250,14 @@ export function abrirFormulario(v = null) {
     : '';
   $('#erro-veiculo').textContent = '';
   $('#botao-excluir').hidden = !(v && ehAdmin());
+  const pedido = v && estado.pedidosExclusao.get(v.placa);
+  $('#botao-sugerir-exclusao').hidden = !v || ehAdmin() || !!pedido;
+  $('#info-exclusao').hidden = !pedido;
+  if (pedido) {
+    const titulo = el('strong', null, `Exclusão solicitada por ${pedido.solicitadoPorNome}`);
+    $('#info-exclusao').replaceChildren(titulo, el('div', null, `${quando(pedido.criadoEm)} · ${pedido.motivo}`));
+  }
+  mostrarPedidoExclusao(false);
   $('#dialogo-veiculo').showModal();
   if (!v) campo('placa').focus();
 }
@@ -269,6 +294,32 @@ $('#form-veiculo').addEventListener('submit', async ev => {
     $('#erro-veiculo').textContent = e.message === 'ja-existe'
       ? `A placa ${formatarPlaca(dados.placa)} já está cadastrada. Busque por ela para editar.`
       : e.code === 'permission-denied' ? 'Sem permissão para salvar.' : 'Não foi possível salvar. Verifique a conexão.';
+  } finally { botao.disabled = false; }
+});
+
+// ---------- Sugerir exclusão (membros) ----------
+function mostrarPedidoExclusao(aberto) {
+  $('#bloco-pedido-exclusao').hidden = !aberto;
+  $('#acoes-veiculo').hidden = aberto;
+  if (aberto) { $('#campo-motivo').value = ''; $('#erro-veiculo').textContent = ''; $('#campo-motivo').focus(); }
+}
+$('#botao-sugerir-exclusao').addEventListener('click', () => mostrarPedidoExclusao(true));
+$('#botao-cancelar-pedido').addEventListener('click', () => mostrarPedidoExclusao(false));
+$('#botao-enviar-pedido').addEventListener('click', async () => {
+  const motivo = $('#campo-motivo').value.trim();
+  if (motivo.length < 5) {
+    $('#erro-veiculo').textContent = 'Explique o motivo do pedido (mínimo de 5 caracteres).';
+    return;
+  }
+  const botao = $('#botao-enviar-pedido');
+  botao.disabled = true;
+  try {
+    await pedirExclusao(estado.editando, motivo, { uid: auth.currentUser.uid, nome: estado.perfil.nome });
+    $('#dialogo-veiculo').close();
+  } catch (e) {
+    $('#erro-veiculo').textContent = e.message === 'ja-pedido'
+      ? 'Já existe um pedido de exclusão para este veículo.'
+      : 'Não foi possível enviar o pedido. Verifique a conexão.';
   } finally { botao.disabled = false; }
 });
 

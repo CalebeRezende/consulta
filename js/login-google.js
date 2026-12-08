@@ -1,6 +1,6 @@
 // Botão oficial "Fazer login com o Google" (Google Identity Services).
-import { entrarComTokenGoogle, modoEmulador } from './firebase.js?v=5';
-import { googleClientId } from './firebase-config.js?v=5';
+import { entrarComTokenGoogle, modoEmulador } from './firebase.js?v=6';
+import { googleClientId } from './firebase-config.js?v=6';
 
 const URL_GIS = 'https://accounts.google.com/gsi/client';
 

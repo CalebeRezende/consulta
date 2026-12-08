@@ -1,8 +1,9 @@
 // Área de administração: código de acesso, pedidos e usuários.
-import { auth } from './firebase.js?v=5';
-import { observarUsuarios, definirStatus, removerUsuario, observarCodigo, trocarCodigo } from './dados.js?v=5';
-import { gerarCodigo } from './constantes.js?v=5';
-import { ehAdmin, aoMudarAprovacao } from './app.js?v=5';
+import { auth } from './firebase.js?v=6';
+import { observarUsuarios, definirStatus, removerUsuario, observarCodigo, trocarCodigo, excluirVeiculo, descartarPedidoExclusao } from './dados.js?v=6';
+import { formatarPlaca } from './placa.js?v=6';
+import { gerarCodigo } from './constantes.js?v=6';
+import { ehAdmin, aoMudarAprovacao, aoMudarPedidosExclusao, contexto } from './app.js?v=6';
 
 const painel = document.querySelector('#painel-admin');
 const contador = document.querySelector('#contador-pendentes');
@@ -10,6 +11,7 @@ let pararUsuarios = null;
 let pararCodigo = null;
 let usuarios = [];
 let codigo = '';
+let pedidosExclusao = [];
 
 const ROTULO_STATUS = { pendente: 'Pendente', aprovado: 'Aprovado', recusado: 'Recusado', bloqueado: 'Bloqueado' };
 
@@ -52,12 +54,35 @@ function linhaUsuario(u) {
   return linha;
 }
 
+function linhaExclusao(p) {
+  const v = contexto.veiculos.find(x => x.placa === p.placa);
+  const linha = el('div', 'linha-exclusao');
+  const topo = el('div', 'linha');
+  topo.append(el('span', 'placa', formatarPlaca(p.placa)));
+  linha.append(topo);
+  if (v) linha.append(el('small', null, [v.modelo, v.cor].filter(Boolean).join(' · ')));
+  linha.append(el('div', 'motivo', p.motivo));
+  const quandoTxt = p.criadoEm?.toDate ? p.criadoEm.toDate().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '';
+  linha.append(el('small', null, `Pedido por ${p.solicitadoPorNome}${quandoTxt ? ' · ' + quandoTxt : ''}`));
+  const botoes = el('div', 'botoes-usuario');
+  botoes.style.marginTop = '8px';
+  botoes.append(
+    botao('Excluir veículo', 'nao', async () => {
+      if (confirm(`Excluir o veículo ${formatarPlaca(p.placa)}? Esta ação não pode ser desfeita.`)) await excluirVeiculo(p.placa);
+    }),
+    botao('Manter', 'ok', () => descartarPedidoExclusao(p.placa)),
+  );
+  linha.append(botoes);
+  return linha;
+}
+
 function desenhar() {
   const pendentes = usuarios.filter(u => u.status === 'pendente');
   const demais = usuarios.filter(u => u.status !== 'pendente')
     .sort((a, b) => (a.nome || a.email || '').localeCompare(b.nome || b.email || '', 'pt-BR'));
-  contador.hidden = pendentes.length === 0;
-  contador.textContent = pendentes.length;
+  const totalPendencias = pendentes.length + pedidosExclusao.length;
+  contador.hidden = totalPendencias === 0;
+  contador.textContent = totalPendencias;
 
   const blocoCodigo = el('div', 'bloco-admin');
   blocoCodigo.append(el('h3', null, 'Código de acesso'));
@@ -69,7 +94,7 @@ function desenhar() {
   }));
 
   const blocoPendentes = el('div', 'bloco-admin');
-  blocoPendentes.append(el('h3', null, `Pedidos pendentes (${pendentes.length})`));
+  blocoPendentes.append(el('h3', null, `Pedidos de acesso (${pendentes.length})`));
   if (!pendentes.length) blocoPendentes.append(el('p', 'discreto', 'Nenhum pedido aguardando.'));
   blocoPendentes.append(...pendentes.map(linhaUsuario));
 
@@ -77,7 +102,14 @@ function desenhar() {
   blocoUsuarios.append(el('h3', null, `Usuários (${demais.length})`));
   blocoUsuarios.append(...demais.map(linhaUsuario));
 
-  painel.replaceChildren(blocoCodigo, blocoPendentes, blocoUsuarios);
+  const blocoExclusao = el('div', 'bloco-admin');
+  blocoExclusao.append(el('h3', null, `Pedidos de exclusão (${pedidosExclusao.length})`));
+  if (!pedidosExclusao.length) blocoExclusao.append(el('p', 'discreto', 'Nenhum pedido de exclusão.'));
+  blocoExclusao.append(...[...pedidosExclusao]
+    .sort((a, b) => (a.criadoEm?.toMillis?.() ?? 0) - (b.criadoEm?.toMillis?.() ?? 0))
+    .map(linhaExclusao));
+
+  painel.replaceChildren(blocoPendentes, blocoExclusao, blocoCodigo, blocoUsuarios);
 }
 
 function iniciar() {
@@ -93,8 +125,13 @@ function parar() {
   pararUsuarios = pararCodigo = null;
   usuarios = [];
   codigo = '';
+  pedidosExclusao = [];
   painel.replaceChildren();
   contador.hidden = true;
 }
 
 aoMudarAprovacao(() => (ehAdmin() ? iniciar() : parar()), parar);
+aoMudarPedidosExclusao(lista => {
+  pedidosExclusao = lista;
+  if (pararUsuarios) desenhar();
+});

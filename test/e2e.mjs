@@ -179,9 +179,51 @@ export async function tarefa4({ browser, sdk, srv, adm, m }) {
 
   // nome exibido vem do cadastro do usuário
   await cartoes(adm.p).first().waitFor();
+  return { cabo: adm };
 }
 
-const passos = { tarefa3, tarefa4 };
+export async function tarefa5({ browser, sdk, srv, cabo }) {
+  const c = cabo.p;
+  const xyz = p => p.locator('.cartao-veiculo', { hasText: 'XYZ-9876' });
+  // membro sugere exclusão; motivo é obrigatório
+  await xyz(c).click();
+  await c.getByRole('button', { name: 'Sugerir exclusão' }).click();
+  await c.getByRole('button', { name: 'Enviar pedido' }).click();
+  await c.getByText('Explique o motivo').waitFor();
+  await c.locator('#campo-motivo').fill('Veículo recuperado pelo dono');
+  await c.getByRole('button', { name: 'Enviar pedido' }).click();
+  await xyz(c).locator('.selo-exclusao', { hasText: 'Exclusão solicitada' }).waitFor();
+  await xyz(c).click();
+  await c.getByText('Exclusão solicitada por Cabo Souza').waitFor();
+  assert.equal(await c.getByRole('button', { name: 'Sugerir exclusão' }).count(), 0);
+  await c.getByRole('button', { name: 'Cancelar' }).click();
+
+  // admin vê o pedido e decide manter
+  const adm = await novoUsuario(browser, sdk, srv, 'admin', 'Admin Geral');
+  await tela(adm.p, 'consulta').waitFor();
+  await adm.p.locator('#contador-pendentes', { hasText: '1' }).waitFor();
+  await adm.p.getByRole('button', { name: /Administração/ }).click();
+  const linha = adm.p.locator('.linha-exclusao', { hasText: 'XYZ-9876' });
+  await linha.getByText('Veículo recuperado pelo dono').waitFor();
+  await linha.getByText('Cabo Souza').waitFor();
+  await linha.getByRole('button', { name: 'Manter' }).click();
+  await xyz(c).locator('.selo-exclusao').waitFor({ state: 'detached' });
+  await adm.p.locator('#contador-pendentes').waitFor({ state: 'hidden' });
+
+  // novo pedido; admin exclui o veículo
+  await xyz(c).click();
+  await c.getByRole('button', { name: 'Sugerir exclusão' }).click();
+  await c.locator('#campo-motivo').fill('Placa duplicada no sistema');
+  await c.getByRole('button', { name: 'Enviar pedido' }).click();
+  await xyz(c).locator('.selo-exclusao').waitFor();
+  await adm.p.screenshot({ path: 'test/saida/pedidos-exclusao.png' });
+  adm.p.once('dialog', d => d.accept());
+  await adm.p.locator('.linha-exclusao', { hasText: 'XYZ-9876' }).getByRole('button', { name: 'Excluir veículo' }).click();
+  await xyz(c).waitFor({ state: 'detached' });
+  await adm.p.locator('.linha-exclusao').waitFor({ state: 'detached' });
+}
+
+const passos = { tarefa3, tarefa4, tarefa5 };
 const browser = await chromium.launch();
 const srv = await iniciarServidor();
 const sdk = await pacoteSdk();
@@ -190,7 +232,10 @@ try {
   await limparEmulador();
   const estado = await passos.tarefa3({ browser, sdk, srv });
   console.log('ok - tarefa 3');
-  if (passos.tarefa4) { await passos.tarefa4({ browser, sdk, srv, ...estado }); console.log('ok - tarefa 4'); }
+  const estado4 = await passos.tarefa4({ browser, sdk, srv, ...estado });
+  console.log('ok - tarefa 4');
+  await passos.tarefa5({ browser, sdk, srv, ...estado4 });
+  console.log('ok - tarefa 5');
 } catch (e) {
   falhou = true;
   console.error('FALHOU:', e);

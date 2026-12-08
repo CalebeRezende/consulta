@@ -115,3 +115,31 @@ test('foto do pedido só do Google ou vazia', async () => {
   await assertFails(setDoc(doc(db('u1'), 'usuarios/u1'), pedido('u1', 'SEGREDO1', { foto: 'https://rastreador.exemplo/p.png' })));
   await assertSucceeds(setDoc(doc(db('u2'), 'usuarios/u2'), pedido('u2', 'SEGREDO1', { foto: 'https://lh3.googleusercontent.com/a/abc=s96-c' })));
 });
+
+// ---------- pedidos de exclusão ----------
+function pedidoExclusao(placa, uid, extra = {}) {
+  return { placa, motivo: 'Veículo recuperado pelo dono', solicitadoPor: uid,
+    solicitadoPorNome: NOMES[uid] ?? uid, criadoEm: serverTimestamp(), ...extra };
+}
+test('membro pede exclusão com motivo', async () => {
+  await assertSucceeds(setDoc(doc(db('membro'), 'pedidosExclusao/XYZ9876'), pedidoExclusao('XYZ9876', 'membro')));
+});
+test('pedido de exclusão inválido é negado', async () => {
+  const d = db('membro');
+  await assertFails(setDoc(doc(d, 'pedidosExclusao/XYZ9876'), pedidoExclusao('XYZ9876', 'membro', { motivo: 'ok' })));
+  await assertFails(setDoc(doc(d, 'pedidosExclusao/XYZ9876'), pedidoExclusao('XYZ9876', 'membro', { motivo: 'x'.repeat(301) })));
+  await assertFails(setDoc(doc(d, 'pedidosExclusao/XYZ9876'), pedidoExclusao('XYZ9876', 'membro', { solicitadoPorNome: 'Admin' })));
+  await assertFails(setDoc(doc(d, 'pedidosExclusao/XYZ9876'), pedidoExclusao('XYZ9876', 'membro', { solicitadoPor: 'admin' })));
+  await assertFails(setDoc(doc(d, 'pedidosExclusao/ABC1D23'), pedidoExclusao('ABC1D23', 'membro'))); // veículo não existe
+  await assertFails(setDoc(doc(d, 'pedidosExclusao/XYZ9876'), pedidoExclusao('DEF1234', 'membro')));
+  await assertFails(setDoc(doc(db('pend'), 'pedidosExclusao/XYZ9876'), pedidoExclusao('XYZ9876', 'pend')));
+});
+test('só um pedido por veículo e só o admin resolve', async () => {
+  const d = db('membro');
+  await assertSucceeds(setDoc(doc(d, 'pedidosExclusao/XYZ9876'), pedidoExclusao('XYZ9876', 'membro')));
+  await assertFails(setDoc(doc(d, 'pedidosExclusao/XYZ9876'), pedidoExclusao('XYZ9876', 'membro', { motivo: 'Outro motivo qualquer' })));
+  await assertSucceeds(getDocs(collection(d, 'pedidosExclusao')));
+  await assertFails(getDocs(collection(db('pend'), 'pedidosExclusao')));
+  await assertFails(deleteDoc(doc(d, 'pedidosExclusao/XYZ9876')));
+  await assertSucceeds(deleteDoc(doc(db('admin'), 'pedidosExclusao/XYZ9876')));
+});

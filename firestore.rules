@@ -76,5 +76,22 @@ service cloud.firestore {
         && request.resource.data.criadoEm == resource.data.criadoEm;
       allow delete: if admin();
     }
+
+    // Pedido de exclusão: qualquer aprovado sugere (com motivo); só o admin resolve.
+    // Sem regra de update: um pedido aberto por veículo.
+    match /pedidosExclusao/{placa} {
+      allow read: if aprovado();
+      allow create: if aprovado()
+        && request.resource.data.keys().hasOnly(['placa', 'motivo', 'solicitadoPor', 'solicitadoPorNome', 'criadoEm'])
+        && request.resource.data.placa == placa
+        && exists(/databases/$(database)/documents/veiculos/$(placa))
+        && request.resource.data.motivo is string
+        && request.resource.data.motivo.size() >= 5
+        && request.resource.data.motivo.size() <= 300
+        && request.resource.data.solicitadoPor == request.auth.uid
+        && request.resource.data.solicitadoPorNome == meuUsuario().nome
+        && request.resource.data.criadoEm == request.time;
+      allow delete: if admin();
+    }
   }
 }

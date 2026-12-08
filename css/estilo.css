@@ -120,6 +120,20 @@ legend { font-size: 0.9rem; color: var(--discreto); margin-bottom: 6px; }
   filter: brightness(1.35);
 }
 .detalhe { margin-top: 8px; }
+.selo-exclusao {
+  display: inline-block; margin-top: 8px; font-size: 0.75rem; font-weight: 700;
+  color: #fca5a5; border: 1px dashed #f87171; border-radius: 6px; padding: 1px 8px;
+}
+.info-exclusao {
+  font-size: 0.85rem; border: 1px dashed #f87171; border-radius: 10px; padding: 8px 10px; color: #fecaca;
+}
+.info-exclusao strong { color: #fca5a5; }
+.bloco-pedido-exclusao { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--borda); padding-top: 12px; }
+.botao-sugerir { color: #f87171; padding-left: 0; }
+.linha-exclusao { padding: 10px 0; border-top: 1px solid var(--borda); }
+.linha-exclusao:first-of-type { border-top: 0; }
+.linha-exclusao .motivo { margin: 6px 0; white-space: pre-line; overflow-wrap: anywhere; }
+.linha-exclusao small { color: var(--discreto); display: block; }
 .artigo { margin-top: 2px; color: var(--destaque); font-size: 0.9rem; }
 .observacoes {
   margin-top: 4px; color: #b6c0cc; font-size: 0.82rem; line-height: 1.35;
