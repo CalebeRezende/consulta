@@ -7,7 +7,7 @@ import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager, memoryLocalCache, connectFirestoreEmulator,
   terminate, clearIndexedDbPersistence,
 } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
-import { firebaseConfig } from './firebase-config.js?v=4';
+import { firebaseConfig } from './firebase-config.js?v=5';
 
 export const modoEmulador = new URLSearchParams(location.search).has('emulador')
   && ['localhost', '127.0.0.1'].includes(location.hostname);
@@ -30,6 +30,12 @@ if (modoEmulador) {
     const cred = GoogleAuthProvider.credential(JSON.stringify({ sub, email, email_verified: true, name: nome }));
     return (await signInWithCredential(auth, cred)).user.uid;
   };
+}
+
+// Login com o token do botão oficial do Google (Google Identity Services).
+// Não depende da janela do domínio firebaseapp.com, que o iPhone bloqueia.
+export function entrarComTokenGoogle(idToken) {
+  return signInWithCredential(auth, GoogleAuthProvider.credential(idToken));
 }
 
 export function entrarComGoogle() {

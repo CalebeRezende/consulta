@@ -1,11 +1,12 @@
 // Controle da página: telas por estado do usuário, consulta e formulário de veículo.
-import { auth, entrarComGoogle, sair, observarLogin, limparCacheLocal, marcarCacheEmUso, cacheEmUso } from './firebase.js?v=4';
+import { auth, entrarComGoogle, sair, observarLogin, limparCacheLocal, marcarCacheEmUso, cacheEmUso } from './firebase.js?v=5';
 import {
   observarMeuUsuario, solicitarAcesso, observarVeiculos, criarVeiculo, atualizarVeiculo, excluirVeiculo,
-} from './dados.js?v=4';
-import { normalizarPlaca, placaValida, formatarPlaca } from './placa.js?v=4';
-import { SITUACOES, situacaoPorValor, MODELOS } from './constantes.js?v=4';
-import { mensagemErroLogin } from './mensagens.js?v=4';
+} from './dados.js?v=5';
+import { normalizarPlaca, placaValida, formatarPlaca } from './placa.js?v=5';
+import { SITUACOES, situacaoPorValor, MODELOS } from './constantes.js?v=5';
+import { mensagemErroLogin } from './mensagens.js?v=5';
+import { prepararBotaoGoogle, desativarSelecaoAutomatica } from './login-google.js?v=5';
 
 const $ = sel => document.querySelector(sel);
 const CORES = ['Branco', 'Preto', 'Prata', 'Cinza', 'Vermelho', 'Azul', 'Verde', 'Amarelo', 'Bege', 'Marrom', 'Vinho', 'Laranja', 'Dourado'];
@@ -114,7 +115,11 @@ $('#botao-google').addEventListener('click', async () => {
     $('#erro-entrar').textContent = mensagemErroLogin(e.code, navigator.userAgent);
   }
 });
-$('#botao-sair').addEventListener('click', () => sair());
+$('#botao-sair').addEventListener('click', () => { desativarSelecaoAutomatica(); sair(); });
+
+prepararBotaoGoogle($('#botao-google-oficial'), () => {
+  $('#erro-entrar').textContent = 'Não foi possível entrar. Tente novamente.';
+}).then(ok => { if (ok) $('#botao-google').hidden = true; });
 
 $('#form-codigo').addEventListener('submit', async ev => {
   ev.preventDefault();

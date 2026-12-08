@@ -49,6 +49,8 @@ body:has(.tela-central:not([hidden])) .marca-dagua { display: none; }
 .cabecalho-dialogo { display: flex; align-items: center; gap: 10px; }
 .cabecalho-dialogo img { width: 36px; height: 36px; object-fit: contain; }
 .discreto { color: var(--discreto); }
+.botao-google-oficial { display: flex; justify-content: center; min-height: 0; }
+.botao-google-oficial:empty { display: none; }
 .erro { color: var(--perigo); min-height: 1.2em; margin: 8px 0 0; }
 .pilha { display: flex; flex-direction: column; gap: 12px; }
 
