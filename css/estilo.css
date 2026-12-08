@@ -140,6 +140,11 @@ legend { font-size: 0.9rem; color: var(--discreto); margin-bottom: 6px; }
 .linha-exclusao:first-of-type { border-top: 0; }
 .linha-exclusao .motivo { margin: 6px 0; white-space: pre-line; overflow-wrap: anywhere; }
 .linha-exclusao small { color: var(--discreto); display: block; }
+.linha-excluido { padding: 10px 0; border-top: 1px solid var(--borda); }
+.linha-excluido:first-of-type { border-top: 0; }
+.linha-excluido .placa { opacity: 0.75; }
+.linha-excluido .motivo { margin: 6px 0 2px; white-space: pre-line; overflow-wrap: anywhere; }
+.linha-excluido small { color: var(--discreto); display: block; }
 .artigo { margin-top: 2px; color: var(--destaque); font-size: 0.9rem; }
 .observacoes {
   margin-top: 4px; color: #b6c0cc; font-size: 0.82rem; line-height: 1.35;

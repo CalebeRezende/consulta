@@ -70,6 +70,9 @@ no WhatsApp). Para trocar, substitua `simbolo.png` (512×512, fundo transparente
 - **Pedidos de exclusão:** qualquer membro pode tocar na lixeira pequena ao lado da placa
   (**Reportar exclusão**) e informar o motivo. O cartão mostra "Exclusão solicitada" e o pedido aparece na aba
   **Administração**, onde o administrador escolhe **Excluir veículo** ou **Manter**.
+- **Veículos excluídos:** toda exclusão guarda uma cópia do veículo, o motivo, quem pediu, quem
+  excluiu e quando. O histórico (últimos 100) fica na aba **Administração**, só para o administrador,
+  e não pode ser alterado nem apagado pelo app.
 
 Para mudar a lista de situações ou cores, edite `js/constantes.js` **e** a lista em
 `firestore.rules` (função `situacaoValida`), e publique as regras de novo.

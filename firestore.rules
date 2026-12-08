@@ -93,5 +93,20 @@ service cloud.firestore {
         && request.resource.data.criadoEm == request.time;
       allow delete: if admin();
     }
+
+    // Histórico de veículos excluídos: só o admin registra e lê; ninguém altera ou apaga pelo app.
+    match /excluidos/{registro} {
+      allow read: if admin();
+      allow create: if admin()
+        && request.resource.data.keys().hasOnly(['placa', 'veiculo', 'motivo', 'solicitadoPorNome',
+                                                 'excluidoPor', 'excluidoPorNome', 'excluidoEm'])
+        && request.resource.data.placa is string
+        && request.resource.data.veiculo is map
+        && textoAte(request.resource.data.motivo, 300)
+        && textoAte(request.resource.data.solicitadoPorNome, 100)
+        && request.resource.data.excluidoPor == request.auth.uid
+        && request.resource.data.excluidoPorNome == meuUsuario().nome
+        && request.resource.data.excluidoEm == request.time;
+    }
   }
 }

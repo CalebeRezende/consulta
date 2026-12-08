@@ -1,13 +1,13 @@
 // Controle da página: telas por estado do usuário, consulta e formulário de veículo.
-import { auth, entrarComGoogle, sair, observarLogin, limparCacheLocal, marcarCacheEmUso, cacheEmUso } from './firebase.js?v=7';
+import { auth, entrarComGoogle, sair, observarLogin, limparCacheLocal, marcarCacheEmUso, cacheEmUso } from './firebase.js?v=8';
 import {
   observarMeuUsuario, solicitarAcesso, observarVeiculos, criarVeiculo, atualizarVeiculo, excluirVeiculo,
   observarPedidosExclusao, pedirExclusao,
-} from './dados.js?v=7';
-import { normalizarPlaca, placaValida, formatarPlaca } from './placa.js?v=7';
-import { SITUACOES, situacaoPorValor, MODELOS } from './constantes.js?v=7';
-import { mensagemErroLogin } from './mensagens.js?v=7';
-import { prepararBotaoGoogle, desativarSelecaoAutomatica } from './login-google.js?v=7';
+} from './dados.js?v=8';
+import { normalizarPlaca, placaValida, formatarPlaca } from './placa.js?v=8';
+import { SITUACOES, situacaoPorValor, MODELOS } from './constantes.js?v=8';
+import { mensagemErroLogin } from './mensagens.js?v=8';
+import { prepararBotaoGoogle, desativarSelecaoAutomatica } from './login-google.js?v=8';
 
 const $ = sel => document.querySelector(sel);
 const CORES = ['Branco', 'Preto', 'Prata', 'Cinza', 'Vermelho', 'Azul', 'Verde', 'Amarelo', 'Bege', 'Marrom', 'Vinho', 'Laranja', 'Dourado'];
@@ -345,9 +345,14 @@ $('#form-exclusao').addEventListener('submit', async ev => {
 
 $('#botao-excluir').addEventListener('click', async () => {
   const placa = estado.editando;
-  if (!placa || !confirm(`Excluir o veículo ${formatarPlaca(placa)}? Esta ação não pode ser desfeita.`)) return;
+  const veiculo = estado.veiculos.find(v => v.placa === placa);
+  if (!veiculo) return;
+  const pedido = estado.pedidosExclusao.get(placa);
+  const motivo = prompt(`Excluir o veículo ${formatarPlaca(placa)}?\nMotivo da exclusão (opcional):`, pedido?.motivo ?? '');
+  if (motivo === null) return; // cancelou
   try {
-    await excluirVeiculo(placa);
+    await excluirVeiculo(veiculo, { motivo, solicitadoPorNome: pedido?.solicitadoPorNome },
+      { uid: auth.currentUser.uid, nome: estado.perfil.nome });
     $('#dialogo-veiculo').close();
   } catch {
     $('#erro-veiculo').textContent = 'Não foi possível excluir.';

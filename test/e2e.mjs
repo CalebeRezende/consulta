@@ -155,7 +155,7 @@ export async function tarefa4({ browser, sdk, srv, adm, m }) {
   // excluir veículo (somente admin)
   await adm.p.getByRole('button', { name: 'Veículos' }).click();
   await adm.p.locator('.cartao-veiculo', { hasText: 'ABC-1D23' }).click();
-  adm.p.once('dialog', d => d.accept());
+  adm.p.once('dialog', d => { assert.equal(d.type(), 'prompt'); d.accept('Teste exclusão direta'); });
   await adm.p.getByRole('button', { name: 'Excluir' }).click();
   await cabo.p.locator('.cartao-veiculo', { hasText: 'ABC-1D23' }).waitFor({ state: 'detached' });
   assert.equal(await cartoes(adm.p).count(), 1);
@@ -226,6 +226,16 @@ export async function tarefa5({ browser, sdk, srv, cabo }) {
   await adm.p.locator('.linha-exclusao', { hasText: 'XYZ-9876' }).getByRole('button', { name: 'Excluir veículo' }).click();
   await xyz(c).waitFor({ state: 'detached' });
   await adm.p.locator('.linha-exclusao').waitFor({ state: 'detached' });
+
+  // histórico de excluídos (só admin)
+  const excl = placa => adm.p.locator('.linha-excluido', { hasText: placa });
+  await excl('XYZ-9876').getByText('Placa duplicada no sistema').waitFor();
+  await excl('XYZ-9876').getByText(/Pedido por Cabo Souza/).waitFor();
+  await excl('XYZ-9876').getByText(/Excluído por Admin Geral/).waitFor();
+  await excl('XYZ-9876').getByText('Roubado').waitFor();
+  await excl('ABC-1D23').getByText('Teste exclusão direta').waitFor();
+  assert.ok((await adm.p.locator('.linha-excluido').first().innerText()).includes('XYZ-9876')); // mais recente primeiro
+  await adm.p.locator('#bloco-excluidos').screenshot({ path: 'test/saida/excluidos.png' });
 }
 
 const passos = { tarefa3, tarefa4, tarefa5 };

@@ -143,3 +143,23 @@ test('só um pedido por veículo e só o admin resolve', async () => {
   await assertFails(deleteDoc(doc(d, 'pedidosExclusao/XYZ9876')));
   await assertSucceeds(deleteDoc(doc(db('admin'), 'pedidosExclusao/XYZ9876')));
 });
+
+// ---------- histórico de veículos excluídos ----------
+function registroExclusao(uid, extra = {}) {
+  return { placa: 'XYZ9876', veiculo: { placa: 'XYZ9876', modelo: 'Fiat Uno', cor: 'Prata', situacao: 'procurado' },
+    motivo: 'Recuperado', solicitadoPorNome: '', excluidoPor: uid, excluidoPorNome: NOMES[uid] ?? uid,
+    excluidoEm: serverTimestamp(), ...extra };
+}
+test('admin registra veículo excluído; membro não', async () => {
+  await assertSucceeds(setDoc(doc(db('admin'), 'excluidos/r1'), registroExclusao('admin')));
+  await assertFails(setDoc(doc(db('membro'), 'excluidos/r2'), registroExclusao('membro')));
+  await assertFails(setDoc(doc(db('admin'), 'excluidos/r3'), registroExclusao('admin', { excluidoPor: 'membro' })));
+  await assertFails(setDoc(doc(db('admin'), 'excluidos/r4'), registroExclusao('admin', { excluidoPorNome: 'Outro' })));
+});
+test('histórico só o admin lê e ninguém altera ou apaga', async () => {
+  await env.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), 'excluidos/r1'), { placa: 'XYZ9876' }));
+  await assertSucceeds(getDocs(collection(db('admin'), 'excluidos')));
+  await assertFails(getDocs(collection(db('membro'), 'excluidos')));
+  await assertFails(updateDoc(doc(db('admin'), 'excluidos/r1'), { placa: 'ABC1234' }));
+  await assertFails(deleteDoc(doc(db('admin'), 'excluidos/r1')));
+});

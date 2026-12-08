@@ -1,9 +1,9 @@
 // Área de administração: código de acesso, pedidos e usuários.
-import { auth } from './firebase.js?v=7';
-import { observarUsuarios, definirStatus, removerUsuario, observarCodigo, trocarCodigo, excluirVeiculo, descartarPedidoExclusao } from './dados.js?v=7';
-import { formatarPlaca } from './placa.js?v=7';
-import { gerarCodigo } from './constantes.js?v=7';
-import { ehAdmin, aoMudarAprovacao, aoMudarPedidosExclusao, contexto } from './app.js?v=7';
+import { auth } from './firebase.js?v=8';
+import { observarUsuarios, definirStatus, removerUsuario, observarCodigo, trocarCodigo, excluirVeiculo, descartarPedidoExclusao, observarExcluidos } from './dados.js?v=8';
+import { formatarPlaca } from './placa.js?v=8';
+import { gerarCodigo, situacaoPorValor } from './constantes.js?v=8';
+import { ehAdmin, aoMudarAprovacao, aoMudarPedidosExclusao, contexto } from './app.js?v=8';
 
 const painel = document.querySelector('#painel-admin');
 const contador = document.querySelector('#contador-pendentes');
@@ -12,6 +12,8 @@ let pararCodigo = null;
 let usuarios = [];
 let codigo = '';
 let pedidosExclusao = [];
+let excluidos = [];
+let pararExcluidos = null;
 
 const ROTULO_STATUS = { pendente: 'Pendente', aprovado: 'Aprovado', recusado: 'Recusado', bloqueado: 'Bloqueado' };
 
@@ -68,11 +70,35 @@ function linhaExclusao(p) {
   botoes.style.marginTop = '8px';
   botoes.append(
     botao('Excluir veículo', 'nao', async () => {
-      if (confirm(`Excluir o veículo ${formatarPlaca(p.placa)}? Esta ação não pode ser desfeita.`)) await excluirVeiculo(p.placa);
+      if (!v) return alert('Este veículo não está mais na lista.');
+      if (!confirm(`Excluir o veículo ${formatarPlaca(p.placa)}? Ele irá para o histórico de excluídos.`)) return;
+      await excluirVeiculo(v, { motivo: p.motivo, solicitadoPorNome: p.solicitadoPorNome },
+        { uid: auth.currentUser.uid, nome: contexto.perfil.nome });
     }),
     botao('Manter', 'ok', () => descartarPedidoExclusao(p.placa)),
   );
   linha.append(botoes);
+  return linha;
+}
+
+function dataHora(ts) {
+  return ts?.toDate ? ts.toDate().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '';
+}
+
+function linhaExcluido(r) {
+  const v = r.veiculo || {};
+  const s = situacaoPorValor(v.situacao);
+  const linha = el('div', 'linha-excluido');
+  const topo = el('div', 'linha');
+  const selo = el('span', 'selo', s.rotulo);
+  selo.style.setProperty('--cor', s.cor);
+  topo.append(el('span', 'placa', formatarPlaca(r.placa)), selo);
+  linha.append(topo);
+  const detalhe = [v.modelo, v.cor].filter(Boolean).join(' · ') + (v.artigo ? ` · ${v.artigo}` : '');
+  if (detalhe) linha.append(el('small', null, detalhe));
+  linha.append(el('div', 'motivo', r.motivo || 'Sem motivo informado'));
+  if (r.solicitadoPorNome) linha.append(el('small', null, `Pedido por ${r.solicitadoPorNome}`));
+  linha.append(el('small', null, `Excluído por ${r.excluidoPorNome} · ${dataHora(r.excluidoEm)}`));
   return linha;
 }
 
@@ -109,7 +135,14 @@ function desenhar() {
     .sort((a, b) => (a.criadoEm?.toMillis?.() ?? 0) - (b.criadoEm?.toMillis?.() ?? 0))
     .map(linhaExclusao));
 
-  painel.replaceChildren(blocoPendentes, blocoExclusao, blocoCodigo, blocoUsuarios);
+  const blocoExcluidos = el('div', 'bloco-admin');
+  blocoExcluidos.id = 'bloco-excluidos';
+  blocoExcluidos.append(el('h3', null, `Veículos excluídos (${excluidos.length}${excluidos.length >= 100 ? '+' : ''})`));
+  if (!excluidos.length) blocoExcluidos.append(el('p', 'discreto', 'Nenhum veículo excluído.'));
+  else blocoExcluidos.append(el('p', 'discreto', 'Histórico permanente, mais recentes primeiro. Só o administrador vê.'));
+  blocoExcluidos.append(...excluidos.map(linhaExcluido));
+
+  painel.replaceChildren(blocoPendentes, blocoExclusao, blocoCodigo, blocoUsuarios, blocoExcluidos);
 }
 
 function iniciar() {
@@ -117,12 +150,15 @@ function iniciar() {
   const falha = () => { painel.replaceChildren(el('p', 'erro', 'Sem permissão de administrador.')); };
   pararUsuarios = observarUsuarios(u => { usuarios = u; desenhar(); }, falha);
   pararCodigo = observarCodigo(c => { codigo = c; desenhar(); }, falha);
+  pararExcluidos = observarExcluidos(lista => { excluidos = lista; desenhar(); }, () => {});
 }
 
 function parar() {
   pararUsuarios?.();
   pararCodigo?.();
-  pararUsuarios = pararCodigo = null;
+  pararExcluidos?.();
+  pararUsuarios = pararCodigo = pararExcluidos = null;
+  excluidos = [];
   usuarios = [];
   codigo = '';
   pedidosExclusao = [];

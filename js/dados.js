@@ -1,9 +1,10 @@
 // Acesso ao Firestore. As regras do servidor decidem o que é permitido.
 import {
   doc, collection, setDoc, updateDoc, deleteDoc, onSnapshot, runTransaction, serverTimestamp, writeBatch,
+  query, orderBy, limit,
 } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
-import { db } from './firebase.js?v=7';
-import { normalizarPlaca } from './placa.js?v=7';
+import { db } from './firebase.js?v=8';
+import { normalizarPlaca } from './placa.js?v=8';
 
 const nomeDe = user => user.displayName || user.email || 'Sem nome';
 
@@ -60,12 +61,27 @@ export function atualizarVeiculo(placa, dados, autor) {
   return updateDoc(doc(db, 'veiculos', placa), { ...camposEditaveis(dados), ...carimboEdicao(autor) });
 }
 
-// Exclui o veículo e, se houver, o pedido de exclusão dele (só admin).
-export function excluirVeiculo(placa) {
+// Exclui o veículo (só admin): guarda uma cópia no histórico e apaga o pedido de exclusão, se houver.
+// `info` = { motivo, solicitadoPorNome }; `autor` = { uid, nome }.
+export function excluirVeiculo(veiculo, info, autor) {
   const lote = writeBatch(db);
-  lote.delete(doc(db, 'veiculos', placa));
-  lote.delete(doc(db, 'pedidosExclusao', placa));
+  lote.set(doc(collection(db, 'excluidos')), {
+    placa: veiculo.placa,
+    veiculo,
+    motivo: (info.motivo || '').trim().slice(0, 300),
+    solicitadoPorNome: info.solicitadoPorNome || '',
+    excluidoPor: autor.uid,
+    excluidoPorNome: autor.nome,
+    excluidoEm: serverTimestamp(),
+  });
+  lote.delete(doc(db, 'veiculos', veiculo.placa));
+  lote.delete(doc(db, 'pedidosExclusao', veiculo.placa));
   return lote.commit();
+}
+
+export function observarExcluidos(cb, erro, maximo = 100) {
+  const q = query(collection(db, 'excluidos'), orderBy('excluidoEm', 'desc'), limit(maximo));
+  return onSnapshot(q, s => cb(s.docs.map(d => d.data({ serverTimestamps: 'estimate' }))), erro);
 }
 
 // ---------- Pedidos de exclusão ----------
