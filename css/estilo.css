@@ -128,8 +128,14 @@ legend { font-size: 0.9rem; color: var(--discreto); margin-bottom: 6px; }
   font-size: 0.85rem; border: 1px dashed #f87171; border-radius: 10px; padding: 8px 10px; color: #fecaca;
 }
 .info-exclusao strong { color: #fca5a5; }
-.bloco-pedido-exclusao { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--borda); padding-top: 12px; }
-.botao-sugerir { color: #f87171; padding-left: 0; }
+.grupo-placa { display: inline-flex; align-items: center; gap: 4px; }
+.botao-lixeira {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; padding: 0; border: 0; border-radius: 8px;
+  background: none; color: var(--discreto); opacity: 0.55; cursor: pointer;
+}
+.botao-lixeira:hover, .botao-lixeira:focus-visible { opacity: 1; color: #f87171; background: rgba(248, 113, 113, 0.1); outline: none; }
+.linha-placa-exclusao { display: flex; align-items: center; gap: 8px; margin: 0; }
 .linha-exclusao { padding: 10px 0; border-top: 1px solid var(--borda); }
 .linha-exclusao:first-of-type { border-top: 0; }
 .linha-exclusao .motivo { margin: 6px 0; white-space: pre-line; overflow-wrap: anywhere; }

@@ -9,18 +9,18 @@
   <meta name="description" content="Consulta de veículos de interesse do 2º Pelotão · 4ª Companhia · 1º BPTRAN. Acesso restrito.">
   <meta property="og:title" content="Consulta de Veículos · 2º Pelotão">
   <meta property="og:description" content="Acesso restrito aos membros do pelotão.">
-  <meta property="og:image" content="https://caleberezende.github.io/consulta/assets/icone-512.png?v=6">
+  <meta property="og:image" content="https://caleberezende.github.io/consulta/assets/icone-512.png?v=7">
   <meta property="og:type" content="website">
-  <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png?v=6">
-  <link rel="icon" type="image/png" sizes="192x192" href="assets/icone-192.png?v=6">
-  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=6">
-  <link rel="manifest" href="manifest.webmanifest?v=6">
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png?v=7">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icone-192.png?v=7">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=7">
+  <link rel="manifest" href="manifest.webmanifest?v=7">
   <meta name="apple-mobile-web-app-title" content="2º Pelotão">
-  <link rel="stylesheet" href="css/estilo.css?v=6">
+  <link rel="stylesheet" href="css/estilo.css?v=7">
 </head>
 <body>
   <header class="topo">
-    <img class="simbolo" src="assets/simbolo.png?v=6" alt="Símbolo do 2º Pelotão">
+    <img class="simbolo" src="assets/simbolo.png?v=7" alt="Símbolo do 2º Pelotão">
     <div class="titulo">
       <strong>2º Pelotão · Consulta</strong>
       <span id="topo-usuario"></span>
@@ -34,7 +34,7 @@
     </section>
 
     <section data-tela="entrar" class="tela-central" hidden>
-      <img class="simbolo-grande" src="assets/simbolo.png?v=6" alt="Símbolo do 2º Pelotão">
+      <img class="simbolo-grande" src="assets/simbolo.png?v=7" alt="Símbolo do 2º Pelotão">
       <h1>Consulta de Veículos</h1>
       <p class="subtitulo">2º Pelotão · 4ª Companhia · 1º BPTRAN</p>
       <p class="discreto">Acesso restrito aos membros do pelotão.</p>
@@ -44,7 +44,7 @@
     </section>
 
     <section data-tela="codigo" class="tela-central" hidden>
-      <img class="simbolo-medio" src="assets/simbolo.png?v=6" alt="">
+      <img class="simbolo-medio" src="assets/simbolo.png?v=7" alt="">
       <h1>Código de acesso</h1>
       <p class="discreto">Digite o código fornecido pelo administrador. Depois disso, seu acesso precisa ser aprovado.</p>
       <form id="form-codigo" class="pilha">
@@ -55,13 +55,13 @@
     </section>
 
     <section data-tela="aguardando" class="tela-central" hidden>
-      <img class="simbolo-medio" src="assets/simbolo.png?v=6" alt="">
+      <img class="simbolo-medio" src="assets/simbolo.png?v=7" alt="">
       <h1>Aguardando aprovação</h1>
       <p class="discreto">Seu pedido foi enviado. Esta tela muda sozinha quando o administrador aprovar.</p>
     </section>
 
     <section data-tela="negado" class="tela-central" hidden>
-      <img class="simbolo-medio" src="assets/simbolo.png?v=6" alt="">
+      <img class="simbolo-medio" src="assets/simbolo.png?v=7" alt="">
       <h1>Acesso negado</h1>
       <p class="discreto" id="texto-negado">Fale com o administrador do pelotão.</p>
     </section>
@@ -90,7 +90,7 @@
   <dialog id="dialogo-veiculo">
     <form id="form-veiculo" method="dialog" class="pilha">
       <div class="cabecalho-dialogo">
-        <img src="assets/simbolo.png?v=6" alt="">
+        <img src="assets/simbolo.png?v=7" alt="">
         <h2 id="titulo-dialogo">Novo veículo</h2>
       </div>
       <label>Placa
@@ -114,20 +114,10 @@
       </label>
       <p id="meta-veiculo" class="discreto meta"></p>
       <div id="info-exclusao" class="info-exclusao" hidden></div>
-      <div id="bloco-pedido-exclusao" class="bloco-pedido-exclusao" hidden>
-        <label>Por que este veículo deve ser excluído?
-          <textarea id="campo-motivo" maxlength="300" rows="3" placeholder="Ex.: veículo recuperado, cadastro duplicado…"></textarea>
-        </label>
-        <div class="acoes">
-          <span class="espaco"></span>
-          <button type="button" id="botao-cancelar-pedido" class="botao-texto">Voltar</button>
-          <button type="button" id="botao-enviar-pedido" class="botao-perigo">Enviar pedido</button>
-        </div>
       </div>
       <p id="erro-veiculo" class="erro" role="alert"></p>
-      <div class="acoes" id="acoes-veiculo">
+      <div class="acoes">
         <button type="button" id="botao-excluir" class="botao-perigo" hidden>Excluir</button>
-        <button type="button" id="botao-sugerir-exclusao" class="botao-texto botao-sugerir" hidden>Sugerir exclusão</button>
         <span class="espaco"></span>
         <button type="button" id="botao-cancelar" class="botao-texto">Cancelar</button>
         <button type="submit" id="botao-salvar" class="botao-primario">Salvar</button>
@@ -135,16 +125,33 @@
     </form>
   </dialog>
 
+  <dialog id="dialogo-exclusao">
+    <form id="form-exclusao" method="dialog" class="pilha">
+      <h2>Reportar exclusão</h2>
+      <p class="discreto linha-placa-exclusao">Veículo <span id="placa-exclusao" class="placa"></span></p>
+      <label>Por que este veículo deve ser excluído?
+        <textarea id="campo-motivo" maxlength="300" rows="3" placeholder="Ex.: veículo recuperado, cadastro duplicado…"></textarea>
+      </label>
+      <p class="discreto meta">O pedido vai para o administrador, que decide se exclui.</p>
+      <p id="erro-exclusao" class="erro" role="alert"></p>
+      <div class="acoes">
+        <span class="espaco"></span>
+        <button type="button" id="botao-cancelar-pedido" class="botao-texto">Cancelar</button>
+        <button type="submit" id="botao-enviar-pedido" class="botao-perigo">Enviar pedido</button>
+      </div>
+    </form>
+  </dialog>
+
   <datalist id="lista-modelos"></datalist>
   <datalist id="lista-cores"></datalist>
 
-  <img class="marca-dagua" src="assets/simbolo.png?v=6" alt="" aria-hidden="true">
+  <img class="marca-dagua" src="assets/simbolo.png?v=7" alt="" aria-hidden="true">
   <footer class="rodape">
-    <img src="assets/favicon.png?v=6" alt="">
+    <img src="assets/favicon.png?v=7" alt="">
     <span>2º Pelotão · 4ª Cia · 1º BPTRAN<br>Idealizado por Bruce</span>
   </footer>
 
-  <script type="module" src="js/app.js?v=6"></script>
-  <script type="module" src="js/admin.js?v=6"></script>
+  <script type="module" src="js/app.js?v=7"></script>
+  <script type="module" src="js/admin.js?v=7"></script>
 </body>
 </html>

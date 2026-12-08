@@ -67,8 +67,8 @@ no WhatsApp). Para trocar, substitua `simbolo.png` (512×512, fundo transparente
 - **Administrador:** aba **Administração** para aprovar/recusar pedidos, bloquear ou
   reativar pessoas, remover cadastros recusados (a pessoa pode pedir de novo) e trocar o código.
   Para excluir um veículo, abra-o e use **Excluir**.
-- **Pedidos de exclusão:** qualquer membro pode abrir um veículo e tocar em **Sugerir exclusão**,
-  informando o motivo. O cartão mostra "Exclusão solicitada" e o pedido aparece na aba
+- **Pedidos de exclusão:** qualquer membro pode tocar na lixeira pequena ao lado da placa
+  (**Reportar exclusão**) e informar o motivo. O cartão mostra "Exclusão solicitada" e o pedido aparece na aba
   **Administração**, onde o administrador escolhe **Excluir veículo** ou **Manter**.
 
 Para mudar a lista de situações ou cores, edite `js/constantes.js` **e** a lista em

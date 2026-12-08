@@ -185,22 +185,28 @@ export async function tarefa4({ browser, sdk, srv, adm, m }) {
 export async function tarefa5({ browser, sdk, srv, cabo }) {
   const c = cabo.p;
   const xyz = p => p.locator('.cartao-veiculo', { hasText: 'XYZ-9876' });
-  // membro sugere exclusão; motivo é obrigatório
-  await xyz(c).click();
-  await c.getByRole('button', { name: 'Sugerir exclusão' }).click();
+  // membro reporta exclusão pela lixeira do cartão; motivo é obrigatório
+  const lixeira = p => xyz(p).getByRole('button', { name: 'Reportar exclusão' });
+  await c.screenshot({ path: 'test/saida/cartao-lixeira.png', clip: { x: 0, y: 60, width: 390, height: 260 } });
+  await lixeira(c).click();
+  await c.locator('#dialogo-exclusao').getByText('XYZ-9876').waitFor();
+  await c.screenshot({ path: 'test/saida/reportar-exclusao.png' });
+  assert.ok(await tela(c, 'consulta').isVisible());
+  assert.ok(!(await c.locator('#dialogo-veiculo').isVisible())); // não abre o formulário
   await c.getByRole('button', { name: 'Enviar pedido' }).click();
   await c.getByText('Explique o motivo').waitFor();
   await c.locator('#campo-motivo').fill('Veículo recuperado pelo dono');
   await c.getByRole('button', { name: 'Enviar pedido' }).click();
   await xyz(c).locator('.selo-exclusao', { hasText: 'Exclusão solicitada' }).waitFor();
+  assert.equal(await lixeira(c).count(), 0);
   await xyz(c).click();
   await c.getByText('Exclusão solicitada por Cabo Souza').waitFor();
-  assert.equal(await c.getByRole('button', { name: 'Sugerir exclusão' }).count(), 0);
-  await c.getByRole('button', { name: 'Cancelar' }).click();
+  await c.locator('#dialogo-veiculo').getByRole('button', { name: 'Cancelar' }).click();
 
   // admin vê o pedido e decide manter
   const adm = await novoUsuario(browser, sdk, srv, 'admin', 'Admin Geral');
   await tela(adm.p, 'consulta').waitFor();
+  assert.equal(await adm.p.getByRole('button', { name: 'Reportar exclusão' }).count(), 0); // admin exclui direto
   await adm.p.locator('#contador-pendentes', { hasText: '1' }).waitFor();
   await adm.p.getByRole('button', { name: /Administração/ }).click();
   const linha = adm.p.locator('.linha-exclusao', { hasText: 'XYZ-9876' });
@@ -211,8 +217,7 @@ export async function tarefa5({ browser, sdk, srv, cabo }) {
   await adm.p.locator('#contador-pendentes').waitFor({ state: 'hidden' });
 
   // novo pedido; admin exclui o veículo
-  await xyz(c).click();
-  await c.getByRole('button', { name: 'Sugerir exclusão' }).click();
+  await lixeira(c).click();
   await c.locator('#campo-motivo').fill('Placa duplicada no sistema');
   await c.getByRole('button', { name: 'Enviar pedido' }).click();
   await xyz(c).locator('.selo-exclusao').waitFor();

@@ -1,13 +1,13 @@
 // Controle da página: telas por estado do usuário, consulta e formulário de veículo.
-import { auth, entrarComGoogle, sair, observarLogin, limparCacheLocal, marcarCacheEmUso, cacheEmUso } from './firebase.js?v=6';
+import { auth, entrarComGoogle, sair, observarLogin, limparCacheLocal, marcarCacheEmUso, cacheEmUso } from './firebase.js?v=7';
 import {
   observarMeuUsuario, solicitarAcesso, observarVeiculos, criarVeiculo, atualizarVeiculo, excluirVeiculo,
   observarPedidosExclusao, pedirExclusao,
-} from './dados.js?v=6';
-import { normalizarPlaca, placaValida, formatarPlaca } from './placa.js?v=6';
-import { SITUACOES, situacaoPorValor, MODELOS } from './constantes.js?v=6';
-import { mensagemErroLogin } from './mensagens.js?v=6';
-import { prepararBotaoGoogle, desativarSelecaoAutomatica } from './login-google.js?v=6';
+} from './dados.js?v=7';
+import { normalizarPlaca, placaValida, formatarPlaca } from './placa.js?v=7';
+import { SITUACOES, situacaoPorValor, MODELOS } from './constantes.js?v=7';
+import { mensagemErroLogin } from './mensagens.js?v=7';
+import { prepararBotaoGoogle, desativarSelecaoAutomatica } from './login-google.js?v=7';
 
 const $ = sel => document.querySelector(sel);
 const CORES = ['Branco', 'Preto', 'Prata', 'Cinza', 'Vermelho', 'Azul', 'Verde', 'Amarelo', 'Bege', 'Marrom', 'Vinho', 'Laranja', 'Dourado'];
@@ -121,6 +121,7 @@ function pararConsulta() {
   $('#resumo').textContent = '';
   mostrarAba('veiculos');
   $('#dialogo-veiculo').open && $('#dialogo-veiculo').close();
+  $('#dialogo-exclusao').open && $('#dialogo-exclusao').close();
   ganchos.aoSairAprovado.forEach(f => f());
 }
 
@@ -207,7 +208,10 @@ function desenharLista() {
     li.style.setProperty('--cor', s.cor);
     li.tabIndex = 0;
     const linha = el('div', 'linha');
-    linha.append(el('span', 'placa', formatarPlaca(v.placa)), el('span', 'selo', s.rotulo));
+    const grupoPlaca = el('span', 'grupo-placa');
+    grupoPlaca.append(el('span', 'placa', formatarPlaca(v.placa)));
+    if (!ehAdmin() && !estado.pedidosExclusao.has(v.placa)) grupoPlaca.append(botaoLixeira(v.placa));
+    linha.append(grupoPlaca, el('span', 'selo', s.rotulo));
     const detalhe = el('div', 'detalhe', [v.modelo, v.cor].filter(Boolean).join(' · '));
     li.append(linha, detalhe);
     if (v.artigo) li.append(el('div', 'artigo', v.artigo));
@@ -251,13 +255,11 @@ export function abrirFormulario(v = null) {
   $('#erro-veiculo').textContent = '';
   $('#botao-excluir').hidden = !(v && ehAdmin());
   const pedido = v && estado.pedidosExclusao.get(v.placa);
-  $('#botao-sugerir-exclusao').hidden = !v || ehAdmin() || !!pedido;
   $('#info-exclusao').hidden = !pedido;
   if (pedido) {
     const titulo = el('strong', null, `Exclusão solicitada por ${pedido.solicitadoPorNome}`);
     $('#info-exclusao').replaceChildren(titulo, el('div', null, `${quando(pedido.criadoEm)} · ${pedido.motivo}`));
   }
-  mostrarPedidoExclusao(false);
   $('#dialogo-veiculo').showModal();
   if (!v) campo('placa').focus();
 }
@@ -297,27 +299,45 @@ $('#form-veiculo').addEventListener('submit', async ev => {
   } finally { botao.disabled = false; }
 });
 
-// ---------- Sugerir exclusão (membros) ----------
-function mostrarPedidoExclusao(aberto) {
-  $('#bloco-pedido-exclusao').hidden = !aberto;
-  $('#acoes-veiculo').hidden = aberto;
-  if (aberto) { $('#campo-motivo').value = ''; $('#erro-veiculo').textContent = ''; $('#campo-motivo').focus(); }
+// ---------- Reportar exclusão (membros, pela lixeira do cartão) ----------
+const ICONE_LIXEIRA = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>';
+
+function botaoLixeira(placa) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'botao-lixeira';
+  b.title = 'Reportar exclusão';
+  b.setAttribute('aria-label', 'Reportar exclusão');
+  b.innerHTML = ICONE_LIXEIRA; // ícone fixo, sem dados do usuário
+  b.addEventListener('click', e => { e.stopPropagation(); abrirReporteExclusao(placa); });
+  b.addEventListener('keydown', e => e.stopPropagation());
+  return b;
 }
-$('#botao-sugerir-exclusao').addEventListener('click', () => mostrarPedidoExclusao(true));
-$('#botao-cancelar-pedido').addEventListener('click', () => mostrarPedidoExclusao(false));
-$('#botao-enviar-pedido').addEventListener('click', async () => {
+
+let placaReporte = null;
+function abrirReporteExclusao(placa) {
+  placaReporte = placa;
+  $('#placa-exclusao').textContent = formatarPlaca(placa);
+  $('#campo-motivo').value = '';
+  $('#erro-exclusao').textContent = '';
+  $('#dialogo-exclusao').showModal();
+  $('#campo-motivo').focus();
+}
+$('#botao-cancelar-pedido').addEventListener('click', () => $('#dialogo-exclusao').close());
+$('#form-exclusao').addEventListener('submit', async ev => {
+  ev.preventDefault();
   const motivo = $('#campo-motivo').value.trim();
   if (motivo.length < 5) {
-    $('#erro-veiculo').textContent = 'Explique o motivo do pedido (mínimo de 5 caracteres).';
+    $('#erro-exclusao').textContent = 'Explique o motivo do pedido (mínimo de 5 caracteres).';
     return;
   }
   const botao = $('#botao-enviar-pedido');
   botao.disabled = true;
   try {
-    await pedirExclusao(estado.editando, motivo, { uid: auth.currentUser.uid, nome: estado.perfil.nome });
-    $('#dialogo-veiculo').close();
+    await pedirExclusao(placaReporte, motivo, { uid: auth.currentUser.uid, nome: estado.perfil.nome });
+    $('#dialogo-exclusao').close();
   } catch (e) {
-    $('#erro-veiculo').textContent = e.message === 'ja-pedido'
+    $('#erro-exclusao').textContent = e.message === 'ja-pedido'
       ? 'Já existe um pedido de exclusão para este veículo.'
       : 'Não foi possível enviar o pedido. Verifique a conexão.';
   } finally { botao.disabled = false; }

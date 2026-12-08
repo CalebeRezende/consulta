@@ -2,8 +2,8 @@
 import {
   doc, collection, setDoc, updateDoc, deleteDoc, onSnapshot, runTransaction, serverTimestamp, writeBatch,
 } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
-import { db } from './firebase.js?v=6';
-import { normalizarPlaca } from './placa.js?v=6';
+import { db } from './firebase.js?v=7';
+import { normalizarPlaca } from './placa.js?v=7';
 
 const nomeDe = user => user.displayName || user.email || 'Sem nome';
 
